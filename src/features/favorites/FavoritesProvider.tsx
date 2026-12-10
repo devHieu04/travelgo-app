@@ -7,13 +7,12 @@ import {
   useRef,
   useState,
 } from "react";
+import { AppState, Platform } from "react-native";
 
 import { isOnline } from "./connectivity";
 import { favoritesRepository as repository } from "./favoritesRepository";
 import { catalog } from "./samplePlaces";
 import type { Favorite } from "./types";
-
-import { AppState } from "react-native";
 
 type FavoritesState = {
   items: Favorite[] | null;
@@ -62,6 +61,18 @@ export function FavoritesProvider({ children }: PropsWithChildren) {
       clearTimeout(initialRead);
       invalidateRead();
     };
+    if (Platform.OS === "web") {
+      const onVisible = () => {
+        if (document.visibilityState === "visible") void refresh();
+      };
+      document.addEventListener("visibilitychange", onVisible);
+      window.addEventListener("pageshow", onVisible);
+      return () => {
+        cleanup();
+        document.removeEventListener("visibilitychange", onVisible);
+        window.removeEventListener("pageshow", onVisible);
+      };
+    }
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") void refresh();
     });
