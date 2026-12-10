@@ -11,6 +11,7 @@ export default function Index() {
       <View style={styles.navigation}>
         <Link href="/places" style={styles.link}>Địa điểm</Link>
         <Link href="/favorites" style={styles.link}>Yêu thích</Link>
+        <Link href="/account" style={styles.link}>Tài khoản</Link>
       </View>
     </View>
   );
