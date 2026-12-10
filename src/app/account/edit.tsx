@@ -4,6 +4,7 @@ import { Text, TextInput, View } from "react-native";
 
 import { useTestProfile } from "@/features/account/useTestProfile";
 import { useTestSession } from "@/features/account/TestSessionProvider";
+import { ProfileIdentity } from "@/features/account/ProfileIdentity";
 import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
 
 export default function EditProfileScreen() {
@@ -36,20 +37,23 @@ export default function EditProfileScreen() {
   }
 
   return (
-    <PreviewLayout title="Chỉnh sửa hồ sơ" subtitle="Cập nhật họ và tên hiển thị" backHref="/account" backLabel="Về trang cá nhân" notice="Tài khoản thử nghiệm">
+    <PreviewLayout title="Chỉnh sửa hồ sơ" subtitle="Cập nhật họ và tên hiển thị" backHref="/account" backLabel="Về trang cá nhân" hero={value ? <ProfileIdentity profile={value} /> : undefined}>
       <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.label}>Thông tin cá nhân</Text>
         {value && <>
           <Text style={styles.label}>Họ và tên</Text>
           <TextInput accessibilityLabel="Họ và tên" value={name ?? value.displayName} onChangeText={(updated) => { setName(updated); setSaveError(undefined); }} editable={!saving} autoCapitalize="words" style={styles.input} />
           {saveError && <Text accessibilityRole="alert" style={styles.error}>{saveError}</Text>}
-          <PreviewButton label={saving ? "Đang lưu…" : "Lưu thay đổi"} disabled={saving} onPress={() => void save()} />
         </>}
         {!value && !error && <Text style={styles.text}>Đang tải hồ sơ…</Text>}
         {error && <>
           <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
           <PreviewButton label="Thử tải lại hồ sơ" secondary onPress={retry} />
         </>}
+      </View>
+      <View style={styles.row}>
         <Link href="/account" replace style={styles.link}>Hủy</Link>
+        {value && <PreviewButton label={saving ? "Đang lưu…" : "Lưu thay đổi"} disabled={saving} onPress={() => void save()} />}
       </View>
     </PreviewLayout>
   );
