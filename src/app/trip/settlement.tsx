@@ -2,9 +2,9 @@ import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
-import { PreviewButton, PreviewLayout, previewStyles } from "@/features/stitch-preview/PreviewLayout";
+import { PreviewButton, PreviewLayout, previewStyles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { exampleAmount, exampleTotal, settlementExample } from "@/features/stitch-preview/settlementExample";
-import { SettlementSummary } from "@/features/stitch-preview/SettlementSummary";
+import { SettlementParties, SettlementSummary } from "@/features/stitch-preview/SettlementSummary";
 
 type Detection = "waiting" | "detected" | "expired";
 
@@ -21,24 +21,26 @@ export default function SettlementScreen() {
   const receipt = { pathname: "/trip/receipt" as const, params: tripId ? { tripId } : {} };
 
   return (
-    <PreviewLayout title="Chuyển khoản VietQR" subtitle={settlementExample.trip} backHref={tripId ? { pathname: "/trip/budget", params: { tripId } } : "/"} backLabel={tripId ? "Về sổ chi" : "Trang chủ"} notice="Thanh toán minh họa">
-      <Text style={styles.amount}>{exampleAmount(exampleTotal)}</Text>
+    <PreviewLayout title="Chuyển khoản VietQR" subtitle={settlementExample.trip} backHref={tripId ? { pathname: "/trip/budget", params: { tripId } } : "/"} backLabel={tripId ? "Về sổ chi" : "Trang chủ"} presentation="payment" notice="Thanh toán minh họa">
+      <View style={styles.total}>
+        <Text style={previewStyles.detail}>Tổng quyết toán mẫu</Text>
+        <Text style={styles.amount}>{exampleAmount(exampleTotal)}</Text>
+      </View>
+      {detection && <View style={detection === "expired" ? previewStyles.errorBanner : previewStyles.successBanner}>
+        <Text accessibilityRole="alert" style={detection === "expired" ? previewStyles.error : previewStyles.success}>{stateMessages[detection]}</Text>
+      </View>}
       <View style={[previewStyles.card, styles.qrCard]}>
+        <Text accessibilityRole="header" style={previewStyles.label}>VietQR minh họa</Text>
         <Image accessibilityLabel="Mã QR minh họa, không dùng để thanh toán" source={require("../../../assets/images/settlement-example-qr.png")} style={styles.qr} />
         <Text style={previewStyles.caption}>Mã mẫu không dùng để thanh toán.</Text>
       </View>
-      <View style={previewStyles.card}>
-        <Text style={previewStyles.label}>Người gửi · {settlementExample.sender}</Text>
-        <Text style={previewStyles.label}>Người nhận · {settlementExample.recipient}</Text>
-        <Text style={previewStyles.detail}>Nội dung giao dịch mẫu · {settlementExample.reference}</Text>
-      </View>
+      <SettlementParties />
       <SettlementSummary />
       <View style={previewStyles.card}>
         {detection === null ? <>
           <PreviewButton label="Mở biên lai minh họa" onPress={() => router.push(receipt)} />
           <PreviewButton label="Mô phỏng nhận diện chuyển khoản" secondary onPress={() => setDetection("waiting")} />
         </> : <>
-          <Text accessibilityRole="alert" style={detection === "expired" ? previewStyles.error : previewStyles.success}>{stateMessages[detection]}</Text>
           {detection === "waiting" && <>
             <PreviewButton label="Mô phỏng nhận diện thành công" onPress={() => setDetection("detected")} />
             <PreviewButton label="Mô phỏng mã hết hạn" secondary onPress={() => setDetection("expired")} />
@@ -54,6 +56,7 @@ export default function SettlementScreen() {
 
 const styles = StyleSheet.create({
   amount: { color: "#006259", fontSize: 38, fontWeight: "800", textAlign: "center" },
+  total: { alignItems: "center", gap: 4, padding: 16, borderRadius: 22, backgroundColor: stitchColors.mint },
   qrCard: { alignItems: "center" },
   qr: { width: 196, height: 196 },
 });
