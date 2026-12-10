@@ -1,0 +1,137 @@
+import * as Linking from "expo-linking";
+import { Link, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Platform, Share, Text, View } from "react-native";
+
+import { testSignInEnabled } from "@/features/account/testAuthApi";
+import { useTestSession } from "@/features/account/TestSessionProvider";
+import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { TripList } from "@/features/trips/TripList";
+import { useTripData } from "@/features/trips/useTripData";
+import type { ItineraryItem, TripDetail, TripInvite } from "@/features/trips/tripTypes";
+
+export default function TripScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ tripId?: string; invite?: string; placeId?: string }>();
+  const tripId = typeof params.tripId === "string" ? params.tripId : undefined;
+  const received = typeof params.invite === "string" ? params.invite : undefined;
+  const placeId = typeof params.placeId === "string" ? params.placeId : undefined;
+  const { authenticated, tripRequest, pendingInvite, setPendingInvite } = useTestSession();
+  const [state, setState] = useState<{ source: typeof tripRequest; id: string; trip?: TripDetail; error?: string }>();
+  const [issued, setIssued] = useState<{ source: typeof tripRequest; tripId: string; invite: TripInvite }>();
+  const [notice, setNotice] = useState<string>();
+  const [actionError, setActionError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [day, setDay] = useState(1);
+  const itinerary = useTripData<ItineraryItem[]>(tripId, "/itinerary");
+
+  useEffect(() => {
+    if (!received || !testSignInEnabled) return;
+    setPendingInvite(received);
+    router.replace(authenticated ? "/trip" : "/account/sign-in");
+  }, [authenticated, received, router, setPendingInvite]);
+
+  const loadTrip = useCallback(async (isActive: () => boolean) => {
+    if (!authenticated || !tripId) return;
+    try {
+      const trip = await tripRequest<TripDetail>(`/trips/${encodeURIComponent(tripId)}`);
+      if (isActive()) setState({ source: tripRequest, id: tripId, trip });
+    } catch (error) {
+      if (isActive()) setState({ source: tripRequest, id: tripId, error: error instanceof Error ? error.message : "Chưa đọc được chuyến đi." });
+    }
+  }, [authenticated, tripId, tripRequest]);
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void loadTrip(() => active);
+    return () => { active = false; };
+  }, [loadTrip]));
+
+  const current = state?.source === tripRequest && state.id === tripId ? state : undefined;
+  const trip = current?.trip;
+  const currentInvite = issued?.source === tripRequest && issued.tripId === tripId ? issued.invite : undefined;
+  const inviteUrl = currentInvite ? Linking.createURL("/trip", { queryParams: { invite: currentInvite.token } }) : undefined;
+
+  async function act(operation: () => Promise<void>) {
+    if (busy) return;
+    setActionError(undefined);
+    setNotice(undefined);
+    setBusy(true);
+    try {
+      await operation();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Chưa thực hiện được thao tác.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function issue(targetMemberId?: string) {
+    if (!trip) return;
+    void act(async () => {
+      const invite = await tripRequest<TripInvite>(`/trips/${trip.id}/invites`, "POST", targetMemberId ? { targetMemberId } : {});
+      setIssued({ source: tripRequest, tripId: trip.id, invite });
+      setNotice("Đã tạo lời mời.");
+    });
+  }
+
+  return <PreviewLayout title={trip?.title ?? "Chuyến đi"} subtitle={trip ? `${trip.daysCount} ngày · ${trip.startDate ?? "Chưa chốt ngày đi"}` : "Chuyến đi và lời mời của bạn"}
+    backHref="/account" backLabel="Trang cá nhân" notice={authenticated ? "Tài khoản thử nghiệm" : "Chế độ khách"}>
+    {!authenticated && <View style={styles.card}>
+      <Text style={styles.text}>{testSignInEnabled ? "Đăng nhập bằng tài khoản thử nghiệm để mở chuyến đi." : "Chuyến đi riêng tư cần phiên kiểm thử."}</Text>
+      {testSignInEnabled && <Link href={{ pathname: "/account/sign-in", params: placeId ? { placeId } : {} }} style={styles.link}>Mở đăng nhập</Link>}
+    </View>}
+    {authenticated && pendingInvite && <View style={styles.card}>
+      <Text style={styles.label}>Lời mời tham gia chuyến</Text>
+      <PreviewButton label="Chấp nhận lời mời" disabled={busy} onPress={() => void act(async () => {
+        const result = await tripRequest<{ tripId: string }>("/invites/accept", "POST", { token: pendingInvite });
+        setPendingInvite(null);
+        router.replace({ pathname: "/trip", params: { tripId: result.tripId } });
+        setNotice("Đã tham gia chuyến đi.");
+      })} />
+      <PreviewButton label="Hủy lời mời đang mở" secondary disabled={busy} onPress={() => { setPendingInvite(null); setActionError(undefined); }} />
+    </View>}
+    {authenticated && !tripId && !pendingInvite && <TripList placeId={placeId} />}
+    {authenticated && tripId && !current && <Text style={styles.text}>Đang tải chuyến đi…</Text>}
+    {current?.error && <View style={styles.card}>
+      <Text accessibilityRole="alert" style={styles.error}>{current.error}</Text>
+      <PreviewButton label="Thử tải lại chuyến" secondary onPress={() => void loadTrip(() => true)} />
+    </View>}
+    {trip && <View style={styles.card}>
+      <Text accessibilityRole="header" style={styles.label}>Thành viên</Text>
+      {trip.members.map((member) => <View key={member.id}>
+        <Text style={styles.text}>{member.displayName}{member.role === "owner" ? " · Chủ chuyến" : !member.joined ? " · Chưa nhận lời mời" : ""}</Text>
+        {trip.membershipRole === "owner" && !member.joined && trip.status !== "cancelled" && <PreviewButton label={`Tạo link riêng cho ${member.displayName}`} onPress={() => issue(member.id)} disabled={busy} secondary />}
+      </View>)}
+      {trip.membershipRole === "owner" && trip.status !== "cancelled" && <PreviewButton label="Tạo link mời chung" onPress={() => issue()} disabled={busy} />}
+    </View>}
+    {trip && <View style={styles.card}>
+      <Text accessibilityRole="header" style={styles.label}>Lịch trình</Text>
+      <View style={styles.row}>{Array.from({ length: trip.daysCount }, (_, index) => index + 1).map((index) => <PreviewButton key={index} label={`Ngày ${index}`} secondary={day !== index} onPress={() => setDay(index)} />)}</View>
+      {itinerary.loading && <Text style={styles.text}>Đang tải lịch trình…</Text>}
+      {itinerary.error && <><Text accessibilityRole="alert" style={styles.error}>{itinerary.error}</Text><PreviewButton label="Thử tải lại lịch trình" secondary onPress={() => void itinerary.reload()} /></>}
+      {itinerary.data?.filter(({ dayIndex }) => dayIndex === day).map((item) => <View key={item.id} style={styles.row}>
+        <Text style={styles.text}>{item.title}</Text>
+        <Link href={{ pathname: "/trip/estimate", params: { tripId: trip.id, itemId: item.id } }} style={styles.link}>Dự trù</Link>
+      </View>)}
+      {itinerary.data && !itinerary.data.some(({ dayIndex }) => dayIndex === day) && <Text style={styles.detail}>Ngày này chưa có hoạt động.</Text>}
+      <View style={styles.row}>
+        <Link href={{ pathname: "/trip/budget", params: { tripId: trip.id } }} style={styles.link}>Chi phí</Link>
+        <Link href={{ pathname: "/trip/packing", params: { tripId: trip.id } }} style={styles.link}>Hành lý</Link>
+      </View>
+    </View>}
+    {trip && currentInvite && inviteUrl && <View style={styles.card}>
+      <Text style={styles.label}>Link mời</Text>
+      <Text selectable style={styles.text}>{inviteUrl}</Text>
+      <Text style={styles.detail}>Hết hạn {new Date(currentInvite.expiresAt).toLocaleString("vi-VN")}</Text>
+      {Platform.OS !== "web" && <PreviewButton label="Chia sẻ lời mời" secondary onPress={() => void act(async () => { await Share.share({ message: inviteUrl }); })} />}
+      <PreviewButton label="Thu hồi link này" secondary disabled={busy} onPress={() => void act(async () => {
+        await tripRequest(`/trips/${trip.id}/invites/${currentInvite.id}`, "DELETE");
+        setIssued(undefined);
+        setNotice("Đã thu hồi lời mời.");
+      })} />
+    </View>}
+    {notice && <Text accessibilityRole="alert" style={styles.success}>{notice}</Text>}
+    {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
+  </PreviewLayout>;
+}
