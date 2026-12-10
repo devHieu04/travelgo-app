@@ -1,15 +1,16 @@
 import * as Linking from "expo-linking";
 import { Link, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Platform, Share, Text, View } from "react-native";
+import { Platform, Share, StyleSheet, Text, View } from "react-native";
 
 import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { useTestSession } from "@/features/account/TestSessionProvider";
-import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { EditItineraryItem } from "@/features/trips/EditItineraryItem";
 import { ItemFeedback } from "@/features/trips/ItemFeedback";
 import { TripList } from "@/features/trips/TripList";
 import { TripSources } from "@/features/trips/TripSources";
+import { TripSectionTabs } from "@/features/trips/TripSectionTabs";
 import { useTripData } from "@/features/trips/useTripData";
 import type { ItineraryItem, TripDetail, TripInvite } from "@/features/trips/tripTypes";
 
@@ -80,8 +81,15 @@ export default function TripScreen() {
     });
   }
 
-  return <PreviewLayout title={trip?.title ?? "Chuyến đi"} subtitle={trip ? `${trip.daysCount} ngày · ${trip.startDate ?? "Chưa chốt ngày đi"}` : "Chuyến đi và lời mời của bạn"}
-    backHref="/account" backLabel="Trang cá nhân" notice={authenticated ? "Tài khoản thử nghiệm" : "Chế độ khách"}>
+  return <PreviewLayout title={trip ? "Lịch trình" : "Chuyến đi"} subtitle="Chuyến đi và lời mời của bạn"
+    backHref="/account" backLabel="Trang cá nhân" notice={authenticated ? "Tài khoản thử nghiệm" : "Chế độ khách"} tripId={trip?.id} tab="trip"
+    hero={trip && <View style={local.hero}>
+      <Text style={local.heroCaption}>{trip.startDate ?? "Chưa chốt ngày đi"}</Text>
+      <Text accessibilityRole="header" style={local.heroTitle}>{trip.title}</Text>
+      <Text style={local.heroCaption}>{trip.daysCount} ngày · {trip.members.length} thành viên</Text>
+    </View>}>
+    {trip && <TripSectionTabs tripId={trip.id} active="itinerary" />}
+    {notice && <View style={styles.successBanner}><Text accessibilityRole="alert" style={styles.success}>{notice}</Text></View>}
     {!authenticated && <View style={styles.card}>
       <Text style={styles.text}>{testSignInEnabled ? "Đăng nhập bằng tài khoản thử nghiệm để mở chuyến đi." : "Chuyến đi riêng tư cần phiên kiểm thử."}</Text>
       {testSignInEnabled && <Link href={{ pathname: "/account/sign-in", params: placeId ? { placeId } : {} }} style={styles.link}>Mở đăng nhập</Link>}
@@ -121,7 +129,7 @@ export default function TripScreen() {
       })} />}
       {itinerary.loading && <Text style={styles.text}>Đang tải lịch trình…</Text>}
       {itinerary.error && <><Text accessibilityRole="alert" style={styles.error}>{itinerary.error}</Text><PreviewButton label="Thử tải lại lịch trình" secondary onPress={() => void itinerary.reload()} /></>}
-      {itinerary.data?.filter(({ dayIndex }) => dayIndex === activeDay).map((item) => <View key={item.id} style={styles.field}>
+      {itinerary.data?.filter(({ dayIndex }) => dayIndex === activeDay).map((item) => <View key={item.id} style={local.timelineItem}>
         <View style={styles.row}>
           <Text style={styles.text}>{item.title}</Text>
           <Link href={{ pathname: "/trip/estimate", params: { tripId: trip.id, itemId: item.id } }} style={styles.link}>Dự trù</Link>
@@ -155,7 +163,13 @@ export default function TripScreen() {
       })} />
     </View>}
     {trip && <TripSources key={trip.id} trip={trip} empty={itinerary.data?.length === 0} onApplied={itinerary.reload} />}
-    {notice && <Text accessibilityRole="alert" style={styles.success}>{notice}</Text>}
     {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
   </PreviewLayout>;
 }
+
+const local = StyleSheet.create({
+  hero: { backgroundColor: stitchColors.primaryDark, borderRadius: 24, padding: 22, gap: 8 },
+  heroTitle: { color: stitchColors.card, fontSize: 27, fontWeight: "800" },
+  heroCaption: { color: stitchColors.mint, fontSize: 13, lineHeight: 19, fontWeight: "700" },
+  timelineItem: { borderLeftColor: stitchColors.primary, borderLeftWidth: 3, padding: 12, borderRadius: 14, backgroundColor: stitchColors.low, gap: 7 },
+});
