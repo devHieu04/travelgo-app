@@ -7,6 +7,7 @@ import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { useTestSession } from "@/features/account/TestSessionProvider";
 import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
 import { TripList } from "@/features/trips/TripList";
+import { TripSources } from "@/features/trips/TripSources";
 import { useTripData } from "@/features/trips/useTripData";
 import type { ItineraryItem, TripDetail, TripInvite } from "@/features/trips/tripTypes";
 
@@ -137,6 +138,7 @@ export default function TripScreen() {
         setNotice("Đã thu hồi lời mời.");
       })} />
     </View>}
+    {trip && <TripSources key={trip.id} trip={trip} empty={itinerary.data?.length === 0} onApplied={itinerary.reload} />}
     {notice && <Text accessibilityRole="alert" style={styles.success}>{notice}</Text>}
     {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
   </PreviewLayout>;
