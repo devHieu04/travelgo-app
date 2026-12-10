@@ -1,24 +1,16 @@
-import { Link } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Text, View } from "react-native";
 
 import { FavoriteAction } from "@/features/favorites/FavoriteAction";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
-import { screenStyles as styles } from "@/features/favorites/screenStyles";
+import { PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
 
 export default function FavoritesScreen() {
   const { items, pendingId, knownPlaces, readError, refresh, remove } = useFavorites();
   const [message, setMessage] = useState<string | null>(null);
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.nav}>
-          <Link href="/" style={styles.link}>Trang chủ</Link>
-          <Link href="/places" style={styles.link}>Địa điểm</Link>
-        </View>
-        <Text accessibilityRole="header" style={styles.title}>Yêu thích</Text>
+    <PreviewLayout title="Yêu thích" subtitle="Địa điểm bạn đã lưu" backHref="/places" backLabel="Về Địa điểm" tab="favorites">
         {message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
         {readError && (
           <View>
@@ -34,10 +26,11 @@ export default function FavoritesScreen() {
           const unavailable = place === null;
           return (
             <View key={item.placeId} style={styles.card}>
-              <Text style={styles.name}>{name}</Text>
-              {place && <Text style={styles.text}>{place.destination} · {place.category}</Text>}
-              <Text style={styles.status}>{unavailable ? "Không còn khả dụng" : "Đã lưu"}</Text>
-              <FavoriteAction
+              <Text style={styles.label}>{name}</Text>
+              {place && <Text style={styles.detail}>{place.destination} · {place.category}</Text>}
+              <View style={styles.row}>
+                <Text style={styles.badge}>{unavailable ? "Không còn khả dụng" : "Đã lưu"}</Text>
+                <FavoriteAction
                 name={place ? `${name}, ${place.destination}` : name}
                 saved
                 busy={pendingId === item.placeId}
@@ -46,11 +39,11 @@ export default function FavoritesScreen() {
                   setMessage(null);
                   setMessage(await remove(item.placeId));
                 }}
-              />
+                />
+              </View>
             </View>
           );
         })}
-      </ScrollView>
-    </SafeAreaView>
+    </PreviewLayout>
   );
 }
