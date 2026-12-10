@@ -91,6 +91,7 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
         {method === "exact" ? <TextInput accessibilityLabel={`Số tiền của ${name}`} value={exact[memberId] ?? ""} onChangeText={(value) => setExact((current) => ({ ...current, [memberId]: value }))} keyboardType="number-pad" editable={!saving} style={styles.input} /> : <Text style={styles.text}>{amount === null ? "Chưa có số tiền" : formatVnd(amount)}</Text>}
       </View>;
     })}
+    {amount !== null && selected.length > 0 && !balanced && <Text accessibilityRole="alert" style={styles.error}>{`Tổng phần chia chưa khớp. Đã nhập ${total.toLocaleString("vi-VN")} đ trên ${formatVnd(amount)}.`}</Text>}
     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     <PreviewButton label={saving ? "Đang lưu…" : "Lưu khoản chi"} disabled={saving || !balanced} onPress={() => void save()} />
     <Link href={backHref} replace style={styles.link}>Hủy</Link>
