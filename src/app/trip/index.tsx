@@ -108,6 +108,12 @@ export default function TripScreen() {
     {trip && <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.label}>Lịch trình</Text>
       <View style={styles.row}>{Array.from({ length: trip.daysCount }, (_, index) => index + 1).map((index) => <PreviewButton key={index} label={`Ngày ${index}`} secondary={day !== index} onPress={() => setDay(index)} />)}</View>
+      {placeId && trip.membershipRole === "owner" && trip.status === "planning" && <PreviewButton label={`Thêm vào ngày ${day}`} disabled={busy} onPress={() => void act(async () => {
+        await tripRequest(`/trips/${trip.id}/itinerary`, "POST", { dayIndex: day, placeId });
+        setNotice(`Đã thêm địa điểm vào ngày ${day}.`);
+        router.setParams({ placeId: undefined });
+        await itinerary.reload();
+      })} />}
       {itinerary.loading && <Text style={styles.text}>Đang tải lịch trình…</Text>}
       {itinerary.error && <><Text accessibilityRole="alert" style={styles.error}>{itinerary.error}</Text><PreviewButton label="Thử tải lại lịch trình" secondary onPress={() => void itinerary.reload()} /></>}
       {itinerary.data?.filter(({ dayIndex }) => dayIndex === day).map((item) => <View key={item.id} style={styles.row}>
