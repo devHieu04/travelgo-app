@@ -1934,6 +1934,11 @@ available-typed-arrays@^1.0.7:
   dependencies:
     possible-typed-array-names "^1.0.0"
 
+await-lock@^2.2.2:
+  version "2.2.2"
+  resolved "https://registry.yarnpkg.com/await-lock/-/await-lock-2.2.2.tgz#a95a9b269bfd2f69d22b17a321686f551152bcef"
+  integrity sha512-aDczADvlvTGajTDjcjpJMqRkOF6Qdz3YbPZm/PyW6tKPkx2hlYBzxMhEywM/tU72HrVZjgl5VCdRuMlA7pZ8Gw==
+
 babel-plugin-polyfill-corejs2@^0.4.14:
   version "0.4.17"
   resolved "https://registry.yarnpkg.com/babel-plugin-polyfill-corejs2/-/babel-plugin-polyfill-corejs2-0.4.17.tgz#198f970f1c99a856b466d1187e88ce30bd199d91"
@@ -2965,6 +2970,11 @@ expo-modules-macros@0.33.0:
     "@expo/modules-macros-win32-arm64" "0.33.0"
     "@expo/modules-macros-win32-x64" "0.33.0"
 
+expo-network@~58.0.6:
+  version "58.0.6"
+  resolved "https://registry.yarnpkg.com/expo-network/-/expo-network-58.0.6.tgz#cbca70f442b471461924cb4953e9ea34521e3cd4"
+  integrity sha512-4Kh1ogvxetDiR9IJwHUCYUoY7iQ4uvDQlcNWH33UqFgc4EVCOvijTh1P2ntdWza3aaskXnGzk510yyu7SRGVmQ==
+
 expo-router@~58.0.32:
   version "58.0.32"
   resolved "https://registry.yarnpkg.com/expo-router/-/expo-router-58.0.32.tgz#b8f81f32e4f3e3bff1d92b61b7029351032cdd92"
@@ -3003,6 +3013,13 @@ expo-splash-screen@~58.0.14:
     "@expo/config-plugins" "~58.0.13"
     "@expo/image-utils" "^0.12.7"
     xml2js "0.6.0"
+
+expo-sqlite@~58.0.18:
+  version "58.0.18"
+  resolved "https://registry.yarnpkg.com/expo-sqlite/-/expo-sqlite-58.0.18.tgz#b00aa70a9d64541eac640c66cd435dd797c11f4d"
+  integrity sha512-EbRG/tb4Q+M28sZUY+58TSRrj/bK3RBOoGG8xXeobOJnMuBCMhstoKZlTJpu79ydzqURO5TXdbVhqk9suh39rQ==
+  dependencies:
+    await-lock "^2.2.2"
 
 expo-status-bar@^58.0.5, expo-status-bar@~58.0.5:
   version "58.0.5"
