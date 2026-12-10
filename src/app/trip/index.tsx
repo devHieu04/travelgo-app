@@ -6,6 +6,7 @@ import { Platform, Share, Text, View } from "react-native";
 import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { useTestSession } from "@/features/account/TestSessionProvider";
 import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { EditItineraryItem } from "@/features/trips/EditItineraryItem";
 import { ItemFeedback } from "@/features/trips/ItemFeedback";
 import { TripList } from "@/features/trips/TripList";
 import { TripSources } from "@/features/trips/TripSources";
@@ -25,6 +26,7 @@ export default function TripScreen() {
   const [actionError, setActionError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [day, setDay] = useState(1);
+  const [editingItem, setEditingItem] = useState<string>();
   const itinerary = useTripData<ItineraryItem[]>(tripId, "/itinerary");
 
   useEffect(() => {
@@ -51,6 +53,7 @@ export default function TripScreen() {
 
   const current = state?.source === tripRequest && state.id === tripId ? state : undefined;
   const trip = current?.trip;
+  const activeDay = trip && day > trip.daysCount ? 1 : day;
   const currentInvite = issued?.source === tripRequest && issued.tripId === tripId ? issued.invite : undefined;
   const inviteUrl = currentInvite ? Linking.createURL("/trip", { queryParams: { invite: currentInvite.token } }) : undefined;
 
@@ -109,23 +112,32 @@ export default function TripScreen() {
     </View>}
     {trip && <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.label}>Lịch trình</Text>
-      <View style={styles.row}>{Array.from({ length: trip.daysCount }, (_, index) => index + 1).map((index) => <PreviewButton key={index} label={`Ngày ${index}`} secondary={day !== index} onPress={() => setDay(index)} />)}</View>
-      {placeId && trip.membershipRole === "owner" && trip.status === "planning" && <PreviewButton label={`Thêm vào ngày ${day}`} disabled={busy} onPress={() => void act(async () => {
-        await tripRequest(`/trips/${trip.id}/itinerary`, "POST", { dayIndex: day, placeId });
-        setNotice(`Đã thêm địa điểm vào ngày ${day}.`);
+      <View style={styles.row}>{Array.from({ length: trip.daysCount }, (_, index) => index + 1).map((index) => <PreviewButton key={index} label={`Ngày ${index}`} secondary={activeDay !== index} onPress={() => { setDay(index); setEditingItem(undefined); }} />)}</View>
+      {placeId && trip.membershipRole === "owner" && trip.status === "planning" && <PreviewButton label={`Thêm vào ngày ${activeDay}`} disabled={busy} onPress={() => void act(async () => {
+        await tripRequest(`/trips/${trip.id}/itinerary`, "POST", { dayIndex: activeDay, placeId });
+        setNotice(`Đã thêm địa điểm vào ngày ${activeDay}.`);
         router.setParams({ placeId: undefined });
         await itinerary.reload();
       })} />}
       {itinerary.loading && <Text style={styles.text}>Đang tải lịch trình…</Text>}
       {itinerary.error && <><Text accessibilityRole="alert" style={styles.error}>{itinerary.error}</Text><PreviewButton label="Thử tải lại lịch trình" secondary onPress={() => void itinerary.reload()} /></>}
-      {itinerary.data?.filter(({ dayIndex }) => dayIndex === day).map((item) => <View key={item.id} style={styles.field}>
+      {itinerary.data?.filter(({ dayIndex }) => dayIndex === activeDay).map((item) => <View key={item.id} style={styles.field}>
         <View style={styles.row}>
           <Text style={styles.text}>{item.title}</Text>
           <Link href={{ pathname: "/trip/estimate", params: { tripId: trip.id, itemId: item.id } }} style={styles.link}>Dự trù</Link>
         </View>
+        {(item.startTime || item.durationMinutes !== null) && <Text style={styles.detail}>{[item.startTime?.slice(0, 5), item.durationMinutes !== null ? `${item.durationMinutes} phút` : null].filter(Boolean).join(" · ")}</Text>}
+        {item.note && <Text style={styles.detail}>{item.note}</Text>}
+        {trip.membershipRole === "owner" && trip.status === "planning" && (editingItem === item.id ?
+          <EditItineraryItem tripId={trip.id} item={item} daysCount={trip.daysCount} onCancel={() => setEditingItem(undefined)} onSaved={async (savedDay) => {
+            setEditingItem(undefined);
+            setDay(savedDay);
+            setNotice("Đã cập nhật hoạt động.");
+            await itinerary.reload();
+          }} /> : <PreviewButton label={`Sửa hoạt động ${item.title}`} secondary onPress={() => setEditingItem(item.id)} />)}
         <ItemFeedback tripId={trip.id} itemId={item.id} canWrite={trip.status === "planning"} />
       </View>)}
-      {itinerary.data && !itinerary.data.some(({ dayIndex }) => dayIndex === day) && <Text style={styles.detail}>Ngày này chưa có hoạt động.</Text>}
+      {itinerary.data && !itinerary.data.some(({ dayIndex }) => dayIndex === activeDay) && <Text style={styles.detail}>Ngày này chưa có hoạt động.</Text>}
       <View style={styles.row}>
         <Link href={{ pathname: "/trip/budget", params: { tripId: trip.id } }} style={styles.link}>Chi phí</Link>
         <Link href={{ pathname: "/trip/packing", params: { tripId: trip.id } }} style={styles.link}>Hành lý</Link>
