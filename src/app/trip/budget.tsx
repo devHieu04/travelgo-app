@@ -27,7 +27,7 @@ function suggestedTransfers(balances: Budget["balances"]) {
 }
 
 export default function BudgetScreen() {
-  const { tripId } = useLocalSearchParams<{ tripId?: string }>();
+  const { tripId, saved } = useLocalSearchParams<{ tripId?: string; saved?: string }>();
   const { authenticated } = useTestSession();
   const { data: trip } = useTripData<TripDetail>(tripId);
   const budget = useTripData<Budget>(tripId, "/budget");
@@ -37,6 +37,8 @@ export default function BudgetScreen() {
 
   return <PreviewLayout title="Ngân sách và chia tiền" subtitle={trip?.title ?? "Ngân sách theo chuyến đi"} backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Về chuyến đi" notice="Sổ chi">
     <TripPageState authenticated={authenticated} tripId={tripId} loading={budget.loading || expenses.loading} error={budget.error ?? expenses.error} reload={() => void Promise.all([budget.reload(), expenses.reload()])} />
+    {!!saved && expenses.data?.some(({ id }) => id === saved) && <Text accessibilityRole="alert" style={styles.success}>Đã lưu khoản chi.</Text>}
+    {!!saved && (budget.error || expenses.error) && <Text style={styles.detail}>Khoản chi đã được ghi. Chưa tải lại được đầy đủ sổ chi.</Text>}
     {budget.data && tripId && <>
       <View style={styles.card}>
         <Text style={styles.text}>Ngân sách mỗi người · {budget.data.budgetPerPerson === null ? "Chưa đặt" : formatVnd(budget.data.budgetPerPerson)}</Text>
