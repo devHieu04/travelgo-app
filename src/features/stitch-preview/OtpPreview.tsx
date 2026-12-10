@@ -1,8 +1,8 @@
 import { Link } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Text, TextInput, View, type TextInputProps } from "react-native";
+import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-import { PreviewButton, PreviewLayout, previewStyles as styles } from "./PreviewLayout";
+import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "./PreviewLayout";
 
 const validCode = "123456";
 const expiredCode = "111111";
@@ -57,10 +57,12 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
       subtitle="Trải nghiệm xác minh OTP với dữ liệu mẫu."
       backHref={registration ? "/account/sign-in" : "/account"}
       backLabel={registration ? "Về đăng nhập" : "Về trang cá nhân"}
+      presentation="auth"
+      notice="Minh họa"
     >
-      <View style={styles.row}>
-        <Link href="/account/sign-in" replace style={styles.link}>Đăng nhập</Link>
-        <Link href="/account/sign-up" replace style={styles.link}>Đăng ký</Link>
+      <View style={local.tabs}>
+        <Link href="/account/sign-in" replace accessibilityState={{ selected: !registration }} style={StyleSheet.flatten([local.tab, !registration && local.active])}>Đăng nhập</Link>
+        <Link href="/account/sign-up" replace accessibilityState={{ selected: registration }} style={StyleSheet.flatten([local.tab, registration && local.active])}>Đăng ký</Link>
       </View>
       <View style={styles.card}>
         {!sent && registration && <>
@@ -93,3 +95,9 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
     </PreviewLayout>
   );
 }
+
+const local = StyleSheet.create({
+  tabs: { flexDirection: "row", backgroundColor: stitchColors.high, borderRadius: 26, padding: 4, gap: 4 },
+  tab: { flex: 1, minHeight: 44, textAlign: "center", paddingVertical: 12, paddingHorizontal: 6, borderRadius: 22, overflow: "hidden", color: stitchColors.ink, fontSize: 14, fontWeight: "800" },
+  active: { color: stitchColors.card, backgroundColor: stitchColors.primary },
+});
