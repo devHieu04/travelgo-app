@@ -40,8 +40,12 @@ export default function EstimateScreen() {
     } finally { setBusy(false); }
   }
 
-  return <PreviewLayout title="Dự trù kinh phí" subtitle={item?.title ?? trip?.title ?? "Dự trù theo hoạt động"} backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Về chuyến đi" notice="Ngân sách">
+  return <PreviewLayout title="Dự trù kinh phí" subtitle={item?.title ?? trip?.title ?? "Dự trù theo hoạt động"} backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Về chuyến đi" tab="budget" tripId={trip?.id}>
     <TripPageState authenticated={authenticated} tripId={tripId} loading={itinerary.loading} error={itinerary.error} reload={() => void itinerary.reload()} />
+    {budget.data && <View style={styles.successBanner}>
+      <Text accessibilityRole="header" style={styles.label}>Tổng dự trù theo người</Text>
+      <Text style={styles.title}>{budget.data.estimatedPerPerson === null ? "Chưa có" : formatVnd(budget.data.estimatedPerPerson)}</Text>
+    </View>}
     {itinerary.data && !itemId && <View style={styles.card}>
       {itinerary.data.length === 0 && <Text style={styles.text}>Chuyến chưa có hoạt động để dự trù.</Text>}
       {itinerary.data.map((entry) => <Link key={entry.id} href={{ pathname: "/trip/estimate", params: { tripId, itemId: entry.id } }} style={styles.link}>{entry.title}</Link>)}
@@ -55,14 +59,14 @@ export default function EstimateScreen() {
       </> : <Text style={styles.text}>{item.estCostPerPerson === null ? "Chưa có dự trù" : formatVnd(item.estCostPerPerson)}</Text>}
     </View>}
     {budget.data && tripId && <View style={styles.card}>
-      <Text style={styles.label}>Tổng dự trù theo người · {budget.data.estimatedPerPerson === null ? "Chưa có" : formatVnd(budget.data.estimatedPerPerson)}</Text>
-      <Text style={styles.label}>Thực chi của cả chuyến · {formatVnd(budget.data.spentTotal)}</Text>
+      <Text accessibilityRole="header" style={styles.label}>Thực chi của cả chuyến</Text>
+      <Text style={styles.title}>{formatVnd(budget.data.spentTotal)}</Text>
       <Link href={{ pathname: "/trip/expense", params: { tripId } }} style={styles.link}>Ghi khoản thực chi riêng</Link>
       <Link href={{ pathname: "/trip/budget", params: { tripId } }} style={styles.link}>Về sổ chi</Link>
     </View>}
     {budget.error && <Text accessibilityRole="alert" style={styles.error}>{budget.error}</Text>}
     {trip && tripId && <HolidayAdvisories tripId={tripId} />}
-    {notice && <Text accessibilityRole="alert" style={styles.success}>{notice}</Text>}
+    {notice && <View style={styles.successBanner}><Text accessibilityRole="alert" style={styles.success}>{notice}</Text></View>}
     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
   </PreviewLayout>;
 }
