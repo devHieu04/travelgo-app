@@ -29,6 +29,7 @@ export default function PlacesScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.nav}>
           <Link href="/" style={styles.link}>Trang chủ</Link>
+          <Link href="/favorites" style={styles.link}>Yêu thích</Link>
         </View>
         <Text accessibilityRole="header" style={styles.title}>Địa điểm</Text>
         {catalog ? (
