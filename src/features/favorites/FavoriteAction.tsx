@@ -1,0 +1,39 @@
+import { Pressable, StyleSheet, Text } from "react-native";
+
+type Props = {
+  name: string;
+  saved: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+export function FavoriteAction({ name, saved, busy, disabled, onPress }: Props) {
+  const action = saved ? "Bỏ lưu" : "Lưu";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${action} ${name}`}
+      accessibilityState={{ busy, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.button, saved && styles.saved, disabled && styles.disabled]}
+    >
+      <Text style={styles.label}>{busy ? "Đang cập nhật…" : action}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    backgroundColor: "#e5f2ed",
+    borderRadius: 10,
+    alignSelf: "flex-start",
+  },
+  saved: { backgroundColor: "#eef0f3" },
+  disabled: { opacity: 0.65 },
+  label: { color: "#17342c", fontWeight: "600", fontSize: 15 },
+});
