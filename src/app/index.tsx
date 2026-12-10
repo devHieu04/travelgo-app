@@ -1,7 +1,6 @@
+import { Link } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
-// Màn hình tạm cho bản init. Các màn hình thật (chuyến đi, lịch trình,
-// chi tiêu) làm theo backlog Sprint 1.
 export default function Index() {
   return (
     <View style={styles.container}>
@@ -9,6 +8,9 @@ export default function Index() {
       <Text style={styles.subtitle}>
         Lên lịch trình và ngân sách chung cho cả nhóm.
       </Text>
+      <View style={styles.navigation}>
+        <Link href="/places" style={styles.link}>Địa điểm</Link>
+      </View>
     </View>
   );
 }
@@ -29,5 +31,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: "center",
     opacity: 0.7,
+  },
+  navigation: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 16, marginTop: 16 },
+  link: {
+    backgroundColor: "#e5f2ed",
+    color: "#17342c",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 10,
+    fontWeight: "700",
   },
 });
