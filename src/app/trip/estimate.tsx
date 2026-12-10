@@ -4,6 +4,7 @@ import { Text, TextInput, View } from "react-native";
 
 import { useTestSession } from "@/features/account/TestSessionProvider";
 import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { HolidayAdvisories } from "@/features/trips/HolidayAdvisories";
 import { TripPageState } from "@/features/trips/TripPageState";
 import { formatVnd, type Budget, type ItineraryItem, type TripDetail } from "@/features/trips/tripTypes";
 import { useTripData } from "@/features/trips/useTripData";
@@ -60,6 +61,7 @@ export default function EstimateScreen() {
       <Link href={{ pathname: "/trip/budget", params: { tripId } }} style={styles.link}>Về sổ chi</Link>
     </View>}
     {budget.error && <Text accessibilityRole="alert" style={styles.error}>{budget.error}</Text>}
+    {trip && tripId && <HolidayAdvisories tripId={tripId} />}
     {notice && <Text accessibilityRole="alert" style={styles.success}>{notice}</Text>}
     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
   </PreviewLayout>;
