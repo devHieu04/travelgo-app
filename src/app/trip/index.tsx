@@ -6,6 +6,7 @@ import { Platform, Share, Text, View } from "react-native";
 import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { useTestSession } from "@/features/account/TestSessionProvider";
 import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { ItemFeedback } from "@/features/trips/ItemFeedback";
 import { TripList } from "@/features/trips/TripList";
 import { TripSources } from "@/features/trips/TripSources";
 import { useTripData } from "@/features/trips/useTripData";
@@ -117,9 +118,12 @@ export default function TripScreen() {
       })} />}
       {itinerary.loading && <Text style={styles.text}>Đang tải lịch trình…</Text>}
       {itinerary.error && <><Text accessibilityRole="alert" style={styles.error}>{itinerary.error}</Text><PreviewButton label="Thử tải lại lịch trình" secondary onPress={() => void itinerary.reload()} /></>}
-      {itinerary.data?.filter(({ dayIndex }) => dayIndex === day).map((item) => <View key={item.id} style={styles.row}>
-        <Text style={styles.text}>{item.title}</Text>
-        <Link href={{ pathname: "/trip/estimate", params: { tripId: trip.id, itemId: item.id } }} style={styles.link}>Dự trù</Link>
+      {itinerary.data?.filter(({ dayIndex }) => dayIndex === day).map((item) => <View key={item.id} style={styles.field}>
+        <View style={styles.row}>
+          <Text style={styles.text}>{item.title}</Text>
+          <Link href={{ pathname: "/trip/estimate", params: { tripId: trip.id, itemId: item.id } }} style={styles.link}>Dự trù</Link>
+        </View>
+        <ItemFeedback tripId={trip.id} itemId={item.id} canWrite={trip.status === "planning"} />
       </View>)}
       {itinerary.data && !itinerary.data.some(({ dayIndex }) => dayIndex === day) && <Text style={styles.detail}>Ngày này chưa có hoạt động.</Text>}
       <View style={styles.row}>
