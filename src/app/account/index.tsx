@@ -1,9 +1,10 @@
 import { Link } from "expo-router";
 import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useTestProfile } from "@/features/account/useTestProfile";
 import { useTestSession } from "@/features/account/TestSessionProvider";
+import { ProfileIdentity } from "@/features/account/ProfileIdentity";
 import { PreviewButton, PreviewLayout, previewStyles } from "@/features/stitch-preview/PreviewLayout";
 import { TripList } from "@/features/trips/TripList";
 
@@ -27,14 +28,10 @@ export default function AccountScreen() {
   }
 
   return (
-    <PreviewLayout title="Trang cá nhân" subtitle="Thông tin tài khoản TravelGo" backHref="/" backLabel="Trang chủ" notice={authenticated ? "Tài khoản thử nghiệm" : "Chế độ khách"}>
+    <PreviewLayout title="Trang cá nhân" subtitle="Thông tin tài khoản TravelGo" backHref="/" backLabel="Trang chủ" tab="account" hero={!authenticated || value ? <ProfileIdentity profile={authenticated ? value ?? undefined : undefined} /> : undefined}>
       {authenticated ? <>
         <View style={previewStyles.card}>
           {value && <>
-            <View style={previewStyles.row}>
-              {value.avatarUrl?.startsWith("https://") ? <Image accessibilityIgnoresInvertColors source={{ uri: value.avatarUrl }} style={styles.avatar} /> : <View style={[styles.avatar, styles.initial]}><Text style={previewStyles.label}>{Array.from(value.displayName)[0]}</Text></View>}
-              <Text accessibilityRole="header" style={previewStyles.label}>{value.displayName}</Text>
-            </View>
             <Link href="/account/edit" style={previewStyles.link}>Chỉnh sửa hồ sơ</Link>
           </>}
           {!value && !error && <Text style={previewStyles.text}>Đang tải hồ sơ…</Text>}
@@ -54,8 +51,3 @@ export default function AccountScreen() {
     </PreviewLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  avatar: { width: 56, height: 56, borderRadius: 28 },
-  initial: { alignItems: "center", justifyContent: "center", backgroundColor: "#c9f3ef" },
-});
