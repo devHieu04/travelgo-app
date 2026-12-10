@@ -91,10 +91,14 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
         {method === "exact" ? <TextInput accessibilityLabel={`Số tiền của ${name}`} value={exact[memberId] ?? ""} onChangeText={(value) => setExact((current) => ({ ...current, [memberId]: value }))} keyboardType="number-pad" editable={!saving} style={styles.input} /> : <Text style={styles.text}>{amount === null ? "Chưa có số tiền" : formatVnd(amount)}</Text>}
       </View>;
     })}
-    {amount !== null && selected.length > 0 && <Text accessibilityRole="alert" style={balanced ? styles.success : styles.error}>{balanced ? "Tổng phần chia đã khớp." : `Tổng phần chia chưa khớp. Đã nhập ${total.toLocaleString("vi-VN")} đ trên ${formatVnd(amount)}.`}</Text>}
+    {amount !== null && selected.length > 0 && <View style={balanced ? styles.successBanner : styles.errorBanner}>
+      <Text accessibilityRole="alert" style={balanced ? styles.success : styles.error}>{balanced ? "Tổng phần chia đã khớp." : `Tổng phần chia chưa khớp. Đã nhập ${total.toLocaleString("vi-VN")} đ trên ${formatVnd(amount)}.`}</Text>
+    </View>}
     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-    <PreviewButton label={saving ? "Đang lưu…" : "Lưu khoản chi"} disabled={saving || !balanced} onPress={() => void save()} />
-    <Link href={backHref} replace style={styles.link}>Hủy</Link>
+    <View style={styles.row}>
+      <Link href={backHref} replace style={styles.link}>Hủy</Link>
+      <PreviewButton label={saving ? "Đang lưu…" : "Lưu khoản chi"} disabled={saving || !balanced} onPress={() => void save()} />
+    </View>
   </View>;
 }
 
@@ -106,7 +110,7 @@ export default function ExpenseScreen() {
   const existing = expenses.data?.find(({ id }) => id === existingId);
   const back = tripId ? { pathname: "/trip/budget" as const, params: { tripId } } : "/trip" as const;
 
-  return <PreviewLayout title={existingId ? "Sửa khoản chi" : "Thêm khoản chi mới"} subtitle={trip.data?.title ?? "Phân bổ chi phí theo chuyến"} backHref={back} backLabel="Về sổ chi" notice="Sổ chi">
+  return <PreviewLayout title={existingId ? "Sửa khoản chi" : "Thêm khoản chi mới"} subtitle={trip.data?.title ?? "Phân bổ chi phí theo chuyến"} backHref={back} backLabel="Về sổ chi" presentation="sheet" tab="budget" tripId={trip.data?.id}>
     <TripPageState authenticated={authenticated} tripId={tripId} loading={trip.loading || expenses.loading} error={trip.error ?? expenses.error} reload={() => void Promise.all([trip.reload(), expenses.reload()])} />
     {trip.data?.status === "cancelled" && <Text style={styles.text}>Chuyến đã hủy. Bạn có thể xem sổ chi.</Text>}
     {expenses.data && !existing && <Text style={styles.error}>Không tìm thấy khoản chi.</Text>}
