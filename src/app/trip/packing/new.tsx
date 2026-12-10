@@ -54,7 +54,7 @@ export default function NewPackingScreen() {
   const editable = trip.data?.membershipRole === "owner" && trip.data.status !== "cancelled";
   const backHref = tripId ? { pathname: "/trip/packing" as const, params: { tripId } } : "/trip" as const;
 
-  return <PreviewLayout title={itemId ? "Sửa đồ dùng" : "Thêm đồ dùng"} subtitle={trip.data?.title ?? "Phân công theo chuyến đi"} backHref={backHref} backLabel="Về hành lý" notice="Hành lý">
+  return <PreviewLayout title={itemId ? "Sửa đồ dùng" : "Thêm đồ dùng mới"} subtitle={trip.data?.title ?? "Phân công theo chuyến đi"} backHref={backHref} backLabel="Về hành lý" presentation="sheet" tab="trip" tripId={trip.data?.id}>
     <TripPageState authenticated={authenticated} tripId={tripId} loading={trip.loading || packing.loading} error={trip.error ?? packing.error} reload={() => void Promise.all([trip.reload(), packing.reload()])} />
     {trip.data && !editable && <Text style={styles.error}>Bạn không được sửa hành lý cho chuyến này.</Text>}
     {packing.data && !item && <Text accessibilityRole="alert" style={styles.error}>Không tìm thấy đồ dùng.</Text>}
