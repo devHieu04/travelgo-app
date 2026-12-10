@@ -33,6 +33,7 @@ export default function BudgetScreen() {
   const budget = useTripData<Budget>(tripId, "/budget");
   const expenses = useTripData<Expense[]>(tripId, "/expenses");
   const settled = budget.data?.balances.some(({ settledPaid }) => settledPaid > 0);
+  const fullySettled = settled && budget.data?.balances.every(({ balance }) => balance === 0);
   const names = new Map(budget.data?.balances.map(({ memberId, displayName }) => [memberId, displayName]));
   const name = (id: string) => names.get(id) ?? "Thành viên";
 
@@ -52,7 +53,7 @@ export default function BudgetScreen() {
       </View>
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.label}>Số dư thành viên</Text>
-        {settled && <Text style={styles.success}>Đã ghi nhận các khoản trả trong sổ chi.</Text>}
+        {fullySettled ? <Text style={styles.success}>Đã quyết toán theo sổ chi.</Text> : settled && <Text style={styles.success}>Đã ghi nhận các khoản trả trong sổ chi.</Text>}
         {budget.data.balances.map((row) => <View key={row.memberId} style={styles.field}>
           <Text style={styles.text}>{row.displayName} · {row.balance === 0 ? "Cân bằng" : row.balance > 0 ? `Được nhận ${formatVnd(row.balance)}` : `Cần trả ${formatVnd(-row.balance)}`}</Text>
           {row.settledPaid > 0 && <Text style={styles.detail}>Khoản trả đã ghi nhận · {formatVnd(row.settledPaid)}</Text>}
