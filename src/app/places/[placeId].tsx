@@ -1,14 +1,14 @@
 import { Link, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet, Text, View } from "react-native";
 
 import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { FavoriteAction } from "@/features/favorites/FavoriteAction";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
 import { catalog } from "@/features/favorites/samplePlaces";
-import { screenStyles as styles } from "@/features/favorites/screenStyles";
 import { getPlace, type CataloguePlace } from "@/features/places/catalogueApi";
+import { PlaceCover } from "@/features/places/PlaceCover";
+import { PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
 
 const vnd = new Intl.NumberFormat("vi-VN");
 
@@ -34,12 +34,11 @@ export default function PlaceDetails() {
   const place = catalog ? catalog.find(({ id }) => id === placeId) ?? null : realPlace;
   const saved = items?.some(({ placeId: id }) => id === placeId) ?? false;
 
-  return <SafeAreaView style={styles.screen}>
-    <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.nav}>
-        <Link href="/places" style={styles.link}>Về Khám phá</Link>
-        <Link href="/favorites" style={styles.link}>Yêu thích</Link>
-      </View>
+  return <PreviewLayout title="Địa điểm" subtitle={place ? place.destination : "Chi tiết địa điểm"} backHref="/places" backLabel="Về Khám phá" tab="places" hero={place &&
+    <PlaceCover id={place.id} name={place.name} category={place.category} imageUrl={realPlace?.imageUrl} large>
+      <FavoriteAction name={`${place.name}, ${place.destination}`} saved={saved} busy={pendingId === placeId} disabled={items === null || pendingId !== null} compact onPress={async () => setMessage(await (saved ? remove(placeId) : save(placeId)))} />
+    </PlaceCover>
+  }>
       {record?.error && <View>
         <Text accessibilityRole="alert" style={styles.error}>{record.error}</Text>
         <Text accessibilityRole="button" style={styles.link} onPress={() => setAttempt((value) => value + 1)}>Thử lại</Text>
@@ -47,22 +46,32 @@ export default function PlaceDetails() {
       {place === undefined && !record?.error && <Text style={styles.text}>Đang tải địa điểm…</Text>}
       {place === null && <Text style={styles.text}>Không còn địa điểm này trong danh mục.</Text>}
       {place && <>
-        {realPlace?.imageUrl?.startsWith("https://") && <Image accessibilityIgnoresInvertColors source={{ uri: realPlace.imageUrl }} style={detailStyles.image} />}
         <Text accessibilityRole="header" style={styles.title}>{place.name}</Text>
-        <Text style={styles.text}>{place.destination} · {place.category}</Text>
-        <View style={styles.card}>
-          {realPlace?.address && <Text style={styles.text}>{realPlace.address}</Text>}
-          <Text style={styles.text}>{catalog ? `Giờ mở cửa ${place.hours}` : place.hours}</Text>
-          {realPlace?.openingHours.map(({ weekday, opensAt, closesAt }) => <Text key={`${weekday}-${opensAt}-${closesAt}`} style={styles.text}>{weekday === 7 ? "Chủ nhật" : `Thứ ${weekday + 1}`} · {opensAt.slice(0, 5)}–{closesAt.slice(0, 5)}</Text>)}
-          {typeof realPlace?.priceMin === "number" && <Text style={styles.text}>Giá từ {vnd.format(realPlace.priceMin)} đ/người</Text>}
-          {typeof realPlace?.priceMax === "number" && <Text style={styles.text}>Giá đến {vnd.format(realPlace.priceMax)} đ/người</Text>}
+        <Text style={styles.detail}>{realPlace?.address ?? place.destination}</Text>
+        <View style={styles.row}>
+          <Text style={styles.badge}>{catalog ? `Giờ mở cửa ${place.hours}` : place.hours}</Text>
+          {items !== null && <Text style={styles.detail}>{saved ? "Đã lưu" : "Chưa lưu"}</Text>}
         </View>
-        {realPlace && testSignInEnabled && <Link href={{ pathname: "/trip", params: { placeId } }} style={styles.link}>Thêm vào lịch trình</Link>}
-        <FavoriteAction name={`${place.name}, ${place.destination}`} saved={saved} busy={pendingId === placeId} disabled={items === null || pendingId !== null} onPress={async () => setMessage(await (saved ? remove(placeId) : save(placeId)))} />
+        {realPlace && realPlace.latitude !== null && realPlace.longitude !== null && <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.label}>Tọa độ GPS</Text>
+          <Text style={styles.text}>{realPlace.latitude}, {realPlace.longitude}</Text>
+        </View>}
+        <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.label}>Giờ mở cửa trong tuần</Text>
+          {!realPlace?.openingHours.length && <Text style={styles.detail}>{catalog ? place.hours : "Chưa có giờ mở cửa theo ngày."}</Text>}
+          {realPlace?.openingHours.map(({ weekday, opensAt, closesAt }) => <Text key={`${weekday}-${opensAt}-${closesAt}`} style={styles.text}>{weekday === 7 ? "Chủ nhật" : `Thứ ${weekday + 1}`} · {opensAt.slice(0, 5)}–{closesAt.slice(0, 5)}</Text>)}
+        </View>
+        {realPlace && (realPlace.priceMin !== null || realPlace.priceMax !== null || realPlace.typicalDurationMinutes !== null) && <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.label}>Thông tin tham khảo</Text>
+          {realPlace.priceMin !== null && <Text style={styles.text}>Giá từ {vnd.format(realPlace.priceMin)} đ/người</Text>}
+          {realPlace.priceMax !== null && <Text style={styles.text}>Giá đến {vnd.format(realPlace.priceMax)} đ/người</Text>}
+          {realPlace.typicalDurationMinutes !== null && <Text style={styles.detail}>Thời lượng tham quan {realPlace.typicalDurationMinutes} phút</Text>}
+        </View>}
+        <View style={styles.row}>
+          <Link href="/places" style={styles.link}>Đóng</Link>
+          {realPlace && testSignInEnabled && <Link href={{ pathname: "/trip", params: { placeId } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])}>Thêm vào lịch trình</Link>}
+        </View>
         {message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
       </>}
-    </ScrollView>
-  </SafeAreaView>;
+  </PreviewLayout>;
 }
-
-const detailStyles = StyleSheet.create({ image: { width: "100%", height: 210, borderRadius: 14 } });
