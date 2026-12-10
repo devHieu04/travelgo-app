@@ -44,6 +44,7 @@ export default function PackingScreen() {
       <Text style={styles.detail}>{trip?.members.find(({ id }) => id === item.assigneeMemberId)?.displayName ?? "Chưa phân công"}</Text>
       <Text style={styles.text}>{item.isPacked ? "Đã chuẩn bị" : "Chưa chuẩn bị"}</Text>
       {trip && trip.status !== "cancelled" && (trip.membershipRole === "owner" || item.assigneeMemberId !== null) && <PreviewButton label={item.isPacked ? `Bỏ đánh dấu ${item.title}` : `Đánh dấu ${item.title}`} secondary disabled={busy} onPress={() => void toggle(item)} />}
+      {trip?.membershipRole === "owner" && trip.status !== "cancelled" && <Link href={{ pathname: "/trip/packing/new", params: { tripId: trip.id, itemId: item.id } }} style={styles.link}>Sửa hoặc phân công lại</Link>}
     </View>)}
     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
   </PreviewLayout>;
