@@ -36,3 +36,14 @@ assets/        icon, splash
 ```
 
 Code không phải màn hình (component, hook, gọi API) đặt trong `src/` nhưng ngoài `src/app/`.
+
+## Nghiệm thu Yêu thích
+
+Dùng `EXPO_PUBLIC_FAVORITES_DEMO=1` trong cấu hình kiểm thử để mở danh mục
+mẫu khi chạy app. Biến này chỉ là cờ công khai. Bản phát hành không bật cờ.
+Khi chưa có API danh mục, bản phát hành hiển thị trạng thái chưa có danh mục
+và vẫn mở được danh sách Yêu thích đã lưu.
+
+Đối với web, chạy `yarn export:favorites:web` rồi `yarn expo serve` trên
+localhost với cờ kiểm thử đã đặt khi export. Bước export tạo manifest cache từ
+tệp do Expo sinh. Dùng bản export để thử đóng và mở lại khi mất mạng.

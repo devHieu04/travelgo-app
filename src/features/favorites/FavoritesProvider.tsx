@@ -11,6 +11,7 @@ import { AppState, Platform } from "react-native";
 
 import { isOnline } from "./connectivity";
 import { favoritesRepository as repository } from "./favoritesRepository";
+import { prepareOffline } from "./offlineBootstrap";
 import { catalog } from "./samplePlaces";
 import type { Favorite } from "./types";
 
@@ -91,6 +92,12 @@ export function FavoritesProvider({ children }: PropsWithChildren) {
     try {
       if (!(await isOnline())) return offlineMessage;
       if (place && action === "save") {
+        try {
+          await prepareOffline();
+        } catch {
+          return "Chưa chuẩn bị được danh sách để xem khi mất mạng. Vui lòng thử lại.";
+        }
+        if (!(await isOnline())) return offlineMessage;
         await repository.save(placeId, place.name);
       } else {
         await repository.remove(placeId);
