@@ -10,6 +10,7 @@ export default function Index() {
       </Text>
       <View style={styles.navigation}>
         <Link href="/places" style={styles.link}>Địa điểm</Link>
+        <Link href="/favorites" style={styles.link}>Yêu thích</Link>
       </View>
     </View>
   );
