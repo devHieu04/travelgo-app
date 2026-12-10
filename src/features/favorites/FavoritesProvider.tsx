@@ -42,6 +42,13 @@ export function FavoritesProvider({ children }: PropsWithChildren) {
       if (sequence !== readSequence.current) return;
       setItems(snapshot);
       setReadError(false);
+      for (const item of snapshot) {
+        const place = placesById.get(item.placeId);
+        if (place && place.name !== item.lastKnownName && await isOnline()) {
+          if (sequence !== readSequence.current) return;
+          await repository.refreshSavedName(item.placeId, place.name).catch(() => {});
+        }
+      }
     } catch {
       if (sequence === readSequence.current) setReadError(true);
     }
