@@ -1,0 +1,114 @@
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { Text, TextInput, View } from "react-native";
+
+import { TestAuthError } from "@/features/account/testAuthApi";
+import { useTestSession } from "@/features/account/TestSessionProvider";
+import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { TripPageState } from "@/features/trips/TripPageState";
+import { formatVnd, type Expense, type TripDetail } from "@/features/trips/tripTypes";
+import { useTripData } from "@/features/trips/useTripData";
+
+const categories = { food: "Ăn uống", lodging: "Lưu trú", transport: "Di chuyển", activity: "Hoạt động", shopping: "Mua sắm", other: "Khác" };
+
+function expenseId() {
+  return globalThis.crypto?.randomUUID?.() ?? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (token) => {
+    const digit = Math.floor(Math.random() * 16);
+    return (token === "x" ? digit : (digit & 3) | 8).toString(16);
+  });
+}
+
+function amountOf(text: string): number | null {
+  if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text))) return null;
+  return Number(text);
+}
+
+function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense }) {
+  const router = useRouter();
+  const { tripRequest } = useTestSession();
+  const [id] = useState(expenseId);
+  const [title, setTitle] = useState(existing?.title ?? "");
+  const [amountText, setAmount] = useState(existing?.amount.toString() ?? "");
+  const [payer, setPayer] = useState(existing?.paidByMemberId ?? "");
+  const [selected, setSelected] = useState<string[]>(existing?.shares.map(({ memberId }) => memberId) ?? []);
+  const [method, setMethod] = useState<Expense["splitMethod"]>(existing?.splitMethod ?? "equal");
+  const [category, setCategory] = useState(existing?.category ?? "other");
+  const [exact, setExact] = useState<Record<string, string>>(Object.fromEntries(existing?.shares.map(({ memberId, amount }) => [memberId, amount.toString()]) ?? []));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+  const amount = amountOf(amountText);
+  const shares = [...selected].sort().map((memberId, index) => ({ memberId, amount: method === "exact" ? amountOf(exact[memberId] ?? "") : amount === null ? null : Math.floor(amount / selected.length) + (index < amount % selected.length ? 1 : 0) }));
+  const total = shares.reduce((sum, share) => sum + BigInt(share.amount ?? 0), 0n);
+  const balanced = amount !== null && amount > 0 && shares.length > 0 && shares.every((share) => share.amount !== null) && total === BigInt(amount);
+  const backHref = { pathname: "/trip/budget" as const, params: { tripId: trip.id } };
+
+  async function save() {
+    if (saving || !balanced || amount === null) return;
+    if (!title.trim() || Array.from(title.trim()).length > 200 || !payer) {
+      setError("Nhập tên khoản chi và chọn người trả.");
+      return;
+    }
+    setSaving(true);
+    setError(undefined);
+    const recordId = existing?.id ?? id;
+    const endpoint = `/trips/${trip.id}/expenses`;
+    try {
+      await tripRequest(existing ? `${endpoint}/${existing.id}` : endpoint, existing ? "PATCH" : "POST", {
+        ...(existing ? {} : { id }), title: title.trim(), amount, paidByMemberId: payer, category, splitMethod: method, memberIds: selected,
+        ...(method === "exact" ? { shares } : {}), ...(existing?.note ? { note: existing.note } : {}),
+      });
+      router.replace({ ...backHref, params: { ...backHref.params, saved: recordId } });
+    } catch (failure) {
+      if (failure instanceof TestAuthError && failure.status === undefined) {
+        const latest = await tripRequest<Expense[]>(endpoint).catch(() => undefined);
+        const confirmed = latest?.find((expense) => expense.id === recordId && expense.amount === amount && expense.title === title.trim() && expense.paidByMemberId === payer && expense.category === category && expense.splitMethod === method &&
+          expense.shares.length === shares.length && shares.every((share) => expense.shares.some((row) => row.memberId === share.memberId && row.amount === share.amount)));
+        if (confirmed) { router.replace({ ...backHref, params: { ...backHref.params, saved: recordId } }); return; }
+      }
+      setError(failure instanceof Error ? failure.message : "Chưa lưu được khoản chi.");
+    } finally { setSaving(false); }
+  }
+
+  return <View style={styles.card}>
+    <Text style={styles.label}>Tên khoản chi</Text>
+    <TextInput accessibilityLabel="Tên khoản chi" value={title} onChangeText={setTitle} editable={!saving} style={styles.input} />
+    <Text style={styles.label}>Số tiền VND</Text>
+    <TextInput accessibilityLabel="Số tiền VND" keyboardType="number-pad" value={amountText} onChangeText={setAmount} editable={!saving} style={styles.input} />
+    <Text style={styles.label}>Người trả</Text>
+    <View style={styles.row}>{trip.members.map((member) => <PreviewButton key={member.id} label={`Người trả: ${member.displayName}`} secondary={payer !== member.id} disabled={saving} onPress={() => setPayer(member.id)} />)}</View>
+    <Text style={styles.label}>Danh mục</Text>
+    <View style={styles.row}>{Object.entries(categories).map(([key, value]) => <PreviewButton key={key} label={value} secondary={category !== key} disabled={saving} onPress={() => setCategory(key)} />)}</View>
+    <Text style={styles.label}>Chia cho</Text>
+    <View style={styles.row}>{trip.members.map((member) => <PreviewButton key={member.id} label={`Phần của ${member.displayName}`} secondary={!selected.includes(member.id)} disabled={saving} onPress={() => setSelected((ids) => ids.includes(member.id) ? ids.filter((value) => value !== member.id) : [...ids, member.id])} />)}</View>
+    <View style={styles.row}>
+      <PreviewButton label="Chia đều" secondary={method !== "equal"} disabled={saving} onPress={() => setMethod("equal")} />
+      <PreviewButton label="Nhập từng phần" secondary={method !== "exact"} disabled={saving} onPress={() => setMethod("exact")} />
+    </View>
+    {shares.map(({ memberId, amount }) => {
+      const name = trip.members.find(({ id }) => id === memberId)?.displayName ?? "Thành viên";
+      return <View key={memberId} style={styles.field}>
+        <Text style={styles.label}>{name}</Text>
+        {method === "exact" ? <TextInput accessibilityLabel={`Số tiền của ${name}`} value={exact[memberId] ?? ""} onChangeText={(value) => setExact((current) => ({ ...current, [memberId]: value }))} keyboardType="number-pad" editable={!saving} style={styles.input} /> : <Text style={styles.text}>{amount === null ? "Chưa có số tiền" : formatVnd(amount)}</Text>}
+      </View>;
+    })}
+    {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+    <PreviewButton label={saving ? "Đang lưu…" : "Lưu khoản chi"} disabled={saving || !balanced} onPress={() => void save()} />
+    <Link href={backHref} replace style={styles.link}>Hủy</Link>
+  </View>;
+}
+
+export default function ExpenseScreen() {
+  const { tripId, expenseId: existingId } = useLocalSearchParams<{ tripId?: string; expenseId?: string }>();
+  const { authenticated } = useTestSession();
+  const trip = useTripData<TripDetail>(tripId);
+  const expenses = useTripData<Expense[]>(existingId ? tripId : undefined, "/expenses");
+  const existing = expenses.data?.find(({ id }) => id === existingId);
+  const back = tripId ? { pathname: "/trip/budget" as const, params: { tripId } } : "/trip" as const;
+
+  return <PreviewLayout title={existingId ? "Sửa khoản chi" : "Thêm khoản chi mới"} subtitle={trip.data?.title ?? "Phân bổ chi phí theo chuyến"} backHref={back} backLabel="Về sổ chi" notice="Sổ chi">
+    <TripPageState authenticated={authenticated} tripId={tripId} loading={trip.loading || expenses.loading} error={trip.error ?? expenses.error} reload={() => void Promise.all([trip.reload(), expenses.reload()])} />
+    {trip.data?.status === "cancelled" && <Text style={styles.text}>Chuyến đã hủy. Bạn có thể xem sổ chi.</Text>}
+    {expenses.data && !existing && <Text style={styles.error}>Không tìm thấy khoản chi.</Text>}
+    {trip.data && trip.data.status !== "cancelled" && (!existingId || existing) && <ExpenseForm key={`${trip.data.id}:${existingId ?? "new"}`} trip={trip.data} existing={existing} />}
+  </PreviewLayout>;
+}
