@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 
 import { useTestSession } from "@/features/account/TestSessionProvider";
 import { PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { HolidayAdvisories } from "@/features/trips/HolidayAdvisories";
 import { TripPageState } from "@/features/trips/TripPageState";
 import { formatVnd, type Budget, type Expense, type TripDetail } from "@/features/trips/tripTypes";
 import { useTripData } from "@/features/trips/useTripData";
@@ -51,6 +52,7 @@ export default function BudgetScreen() {
           <Link href={{ pathname: "/trip/estimate", params: { tripId } }} style={styles.link}>Dự trù kinh phí</Link>
         </View>
       </View>
+      <HolidayAdvisories tripId={tripId} />
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.label}>Số dư thành viên</Text>
         {fullySettled ? <Text style={styles.success}>Đã quyết toán theo sổ chi.</Text> : settled && <Text style={styles.success}>Đã ghi nhận các khoản trả trong sổ chi.</Text>}
