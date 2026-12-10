@@ -5,13 +5,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FavoriteAction } from "@/features/favorites/FavoriteAction";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
-import { catalog } from "@/features/favorites/samplePlaces";
 import { screenStyles as styles } from "@/features/favorites/screenStyles";
 
-const placesById = new Map(catalog?.map((place) => [place.id, place]));
-
 export default function FavoritesScreen() {
-  const { items, pendingId, readError, refresh, remove } = useFavorites();
+  const { items, pendingId, knownPlaces, readError, refresh, remove } = useFavorites();
   const [message, setMessage] = useState<string | null>(null);
 
   return (
@@ -32,9 +29,9 @@ export default function FavoritesScreen() {
         {items === null && !readError && <Text style={styles.text}>Đang tải danh sách…</Text>}
         {items?.length === 0 && !readError && <Text style={styles.text}>Bạn chưa lưu địa điểm yêu thích nào.</Text>}
         {items?.map((item) => {
-          const place = placesById.get(item.placeId);
+          const place = knownPlaces.get(item.placeId);
           const name = place?.name ?? item.lastKnownName;
-          const unavailable = !!catalog && item.placeId.startsWith("sample:") && !place;
+          const unavailable = place === null;
           return (
             <View key={item.placeId} style={styles.card}>
               <Text style={styles.name}>{name}</Text>
