@@ -36,8 +36,8 @@ export default function BudgetScreen() {
   const expenses = useTripData<Expense[]>(tripId, "/expenses");
   const settled = budget.data?.balances.some(({ settledPaid }) => settledPaid > 0);
   const fullySettled = settled && budget.data?.balances.every(({ balance }) => balance === 0);
-  const plannedTotal = budget.data?.budgetPerPerson !== null && budget.data?.budgetPerPerson !== undefined
-    ? budget.data.budgetPerPerson * (trip?.members.length ?? 0)
+  const plannedTotal = trip && typeof budget.data?.budgetPerPerson === "number"
+    ? budget.data.budgetPerPerson * trip.members.length
     : null;
   const spendRatio = plannedTotal ? Math.min(1, budget.data!.spentTotal / plannedTotal) : 0;
   const names = new Map(budget.data?.balances.map(({ memberId, displayName }) => [memberId, displayName]));
@@ -51,13 +51,19 @@ export default function BudgetScreen() {
     {budget.data && tripId && <>
       <View style={[styles.card, local.summary]}>
         <Text accessibilityRole="header" style={styles.label}>Ngân sách tổng thể</Text>
-        <Text style={styles.title}>{formatVnd(budget.data.spentTotal)}</Text>
-        {plannedTotal !== null && <>
+        <Text style={styles.title}>
+          {budget.data.budgetPerPerson === null ? "Chưa đặt" : plannedTotal === null ? "—" : formatVnd(plannedTotal)}
+        </Text>
+        {plannedTotal !== null && (
           <View style={local.progressTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(spendRatio * 100) }}>
             <View style={[local.progress, { width: `${Math.round(spendRatio * 100)}%` }]} />
           </View>
-          <Text style={styles.detail}>Đã chi thực tế ({Math.round(spendRatio * 100)}%) · Còn lại {formatVnd(Math.max(0, plannedTotal - budget.data.spentTotal))}</Text>
-        </>}
+        )}
+        <Text style={styles.detail}>
+          Đã chi thực tế: {formatVnd(budget.data.spentTotal)}
+          {plannedTotal !== null && plannedTotal > 0 && (" (" + Math.round(spendRatio * 100) + "%)")}
+          {plannedTotal !== null && " · Còn lại " + formatVnd(Math.max(0, plannedTotal - budget.data.spentTotal))}
+        </Text>
         <View style={local.metrics}>
           <View style={local.metric}><Text style={styles.detail}>Ngân sách mỗi người</Text><Text style={styles.label}>{budget.data.budgetPerPerson === null ? "Chưa đặt" : formatVnd(budget.data.budgetPerPerson)}</Text></View>
           <View style={local.metric}><Text style={styles.detail}>Dự trù mỗi người</Text><Text style={styles.label}>{budget.data.estimatedPerPerson === null ? "Chưa có" : formatVnd(budget.data.estimatedPerPerson)}</Text></View>
@@ -69,7 +75,7 @@ export default function BudgetScreen() {
       </View>
       <HolidayAdvisories tripId={tripId} />
       <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.label}>Quyết toán tạm tính (Chia 3)</Text>
+        <Text accessibilityRole="header" style={styles.label}>Quyết toán tạm tính</Text>
         {settled && <View style={styles.successBanner}><Text style={styles.success}>{fullySettled ? "Đã quyết toán theo sổ chi." : "Đã ghi nhận các khoản trả trong sổ chi."}</Text></View>}
         {budget.data.balances.map((row) => <View key={row.memberId} style={local.ledgerRow}>
           <View style={styles.row}>

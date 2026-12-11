@@ -25,14 +25,13 @@ type StitchTab = "home" | "trip" | "budget" | "places" | "favorites" | "account"
 
 export function StitchTabs({ active, tripId }: { active: StitchTab; tripId?: string }) {
   const trips: Href = tripId ? { pathname: "/trip", params: { tripId } } : "/trip";
-  const third: { id: StitchTab; title: string; icon: string; href: Href } = tripId
-    ? { id: "budget", title: "Chi phí", icon: "▤", href: { pathname: "/trip/budget", params: { tripId } } }
-    : { id: "favorites", title: "Yêu thích", icon: "♡", href: "/favorites" };
+  const budget: Href = tripId ? { pathname: "/trip/budget", params: { tripId } } : "/trip/budget";
   const tabs: { id: StitchTab; title: string; icon: string; href: Href }[] = [
     { id: "home", title: "Tổng quan", icon: "⌂", href: "/" },
     { id: "trip", title: "Lịch trình", icon: "▦", href: trips },
-    third,
+    { id: "budget", title: "Chi phí", icon: "▤", href: budget },
     { id: "places", title: "Địa điểm", icon: "⌖", href: "/places" },
+    { id: "favorites", title: "Yêu thích", icon: "♡", href: "/favorites" },
     { id: "account", title: "Tài khoản", icon: "◉", href: "/account" },
   ];
   return <View style={previewStyles.tabBar} accessibilityRole="navigation">
@@ -40,7 +39,7 @@ export function StitchTabs({ active, tripId }: { active: StitchTab; tripId?: str
       {tabs.map(({ id, title, icon, href }) => <Link key={id} href={href} replace asChild>
         <Pressable accessibilityRole="link" accessibilityLabel={title} accessibilityState={{ selected: active === id }} style={StyleSheet.flatten([previewStyles.tab, active === id && previewStyles.selectedTab])}>
           <Text aria-hidden style={previewStyles.tabIcon}>{icon}</Text>
-          <Text style={[previewStyles.tabText, active === id && previewStyles.selectedTabText]}>{title}</Text>
+          <Text numberOfLines={2} style={[previewStyles.tabText, active === id && previewStyles.selectedTabText]}>{title}</Text>
         </Pressable>
       </Link>)}
     </View>
@@ -120,7 +119,7 @@ export const previewStyles = StyleSheet.create({
   tabRow: { width: "100%", maxWidth: 680, alignSelf: "center", flexDirection: "row", paddingHorizontal: 4, paddingVertical: 5 },
   tab: { flex: 1, minHeight: 50, alignItems: "center", justifyContent: "center", paddingHorizontal: 2, borderRadius: 16 },
   selectedTab: { backgroundColor: stitchColors.mint },
-  tabText: { color: stitchColors.muted, fontSize: 11, textAlign: "center" },
+  tabText: { color: stitchColors.muted, fontSize: 11, lineHeight: 14, textAlign: "center" },
   tabIcon: { color: stitchColors.primary, fontSize: 20, lineHeight: 24, fontWeight: "700" },
   selectedTabText: { color: stitchColors.primaryDark, fontWeight: "800" },
 });

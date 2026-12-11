@@ -37,6 +37,11 @@ assets/        icon, splash
 
 Code không phải màn hình (component, hook, gọi API) đặt trong `src/` nhưng ngoài `src/app/`.
 
+## Tài liệu dự án
+
+[Tài liệu Spec Kit](specs/README.md) là nguồn chính cho đặc tả, kế hoạch,
+hợp đồng FE–BE và kết quả nghiệm thu của cả hai repo TravelGo.
+
 ## Nghiệm thu Yêu thích
 
 Dùng `EXPO_PUBLIC_FAVORITES_DEMO=1` trong cấu hình kiểm thử để mở danh mục
