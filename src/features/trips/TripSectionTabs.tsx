@@ -1,5 +1,5 @@
-import { Link, type Href } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { router, type Href } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { stitchColors } from "@/features/stitch-preview/PreviewLayout";
 
@@ -15,13 +15,24 @@ export function TripSectionTabs({ tripId, active }: { tripId: string; active: Se
   return <View style={styles.group}>
     {sections.map(({ id, label, pathname }) => {
       const href: Href = { pathname, params: { tripId } };
-      return <Link key={id} href={href} replace accessibilityState={{ selected: id === active }} style={StyleSheet.flatten([styles.link, id === active && styles.selected])}>{label}</Link>;
+      return <Pressable
+        key={id}
+        accessibilityRole="tab"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: id === active }}
+        onPress={() => router.replace(href)}
+        style={StyleSheet.flatten([styles.link, id === active && styles.selected])}
+      >
+        <Text style={StyleSheet.flatten([styles.label, id === active && styles.selectedLabel])}>{label}</Text>
+      </Pressable>;
     })}
   </View>;
 }
 
 const styles = StyleSheet.create({
   group: { flexDirection: "row", borderRadius: 24, backgroundColor: stitchColors.high, padding: 4, gap: 4 },
-  link: { flex: 1, minHeight: 44, borderRadius: 22, overflow: "hidden", paddingVertical: 12, paddingHorizontal: 6, textAlign: "center", color: stitchColors.primaryDark, fontSize: 13, fontWeight: "800" },
-  selected: { backgroundColor: stitchColors.primary, color: stitchColors.card },
+  link: { flex: 1, minHeight: 44, borderRadius: 22, overflow: "hidden", paddingVertical: 12, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
+  label: { color: stitchColors.primaryDark, fontSize: 13, fontWeight: "800", textAlign: "center" },
+  selected: { backgroundColor: stitchColors.primary },
+  selectedLabel: { color: stitchColors.card },
 });

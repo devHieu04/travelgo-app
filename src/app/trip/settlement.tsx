@@ -1,8 +1,9 @@
-import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 import { PreviewButton, PreviewLayout, previewStyles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { exampleAmount, exampleTotal, settlementExample } from "@/features/stitch-preview/settlementExample";
 import { SettlementParties, SettlementSummary } from "@/features/stitch-preview/SettlementSummary";
 
@@ -21,7 +22,7 @@ export default function SettlementScreen() {
   const receipt = { pathname: "/trip/receipt" as const, params: tripId ? { tripId } : {} };
 
   return (
-    <PreviewLayout title="Quét mã VietQR chuyển khoản" subtitle={settlementExample.trip} backHref={tripId ? { pathname: "/trip/budget", params: { tripId } } : "/"} backLabel={tripId ? "Quay lại" : "Trang chủ"} presentation="payment" notice="Thanh toán minh họa">
+    <PreviewLayout title="Quét mã VietQR chuyển khoản" subtitle={settlementExample.trip} backHref={tripId ? { pathname: "/trip/budget", params: { tripId } } : "/"} backLabel={tripId ? "Quay lại" : "Trang chủ"} dismissBack presentation="payment" notice="Thanh toán minh họa">
       <View style={styles.total}>
         <Text style={previewStyles.detail}>Tổng quyết toán</Text>
         <Text style={styles.amount}>{exampleAmount(exampleTotal)}</Text>
@@ -45,7 +46,7 @@ export default function SettlementScreen() {
             <PreviewButton label="Mô phỏng nhận diện thành công" onPress={() => setDetection("detected")} />
             <PreviewButton label="Mô phỏng mã hết hạn" secondary onPress={() => setDetection("expired")} />
           </>}
-          {detection === "detected" && <Link href={receipt} style={previewStyles.link}>Xem biên lai minh họa</Link>}
+          {detection === "detected" && <InternalLink href={receipt} style={previewStyles.link}>Xem biên lai minh họa</InternalLink>}
           {detection === "expired" && <PreviewButton label="Thử lại mô phỏng" onPress={() => setDetection("waiting")} />}
           <PreviewButton label="Quay lại mã minh họa" secondary onPress={() => setDetection(null)} />
         </>}

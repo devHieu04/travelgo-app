@@ -1,4 +1,4 @@
-import { Link, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -9,6 +9,7 @@ import { catalog } from "@/features/favorites/samplePlaces";
 import { getPlace, type CataloguePlace } from "@/features/places/catalogueApi";
 import { PlaceCover } from "@/features/places/PlaceCover";
 import { PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { InternalLink } from "@/features/stitch-preview/InternalLink";
 
 const vnd = new Intl.NumberFormat("vi-VN");
 
@@ -34,7 +35,7 @@ export default function PlaceDetails() {
   const place = catalog ? catalog.find(({ id }) => id === placeId) ?? null : realPlace;
   const saved = items?.some(({ placeId: id }) => id === placeId) ?? false;
 
-  return <PreviewLayout title="Địa điểm" subtitle={place ? place.destination : "Chi tiết địa điểm"} backHref="/places" backLabel="Về Khám phá" tab="places" hero={place &&
+  return <PreviewLayout title="Địa điểm" subtitle={place ? place.destination : "Chi tiết địa điểm"} backHref="/places" backLabel="Về Khám phá" dismissBack tab="places" hero={place &&
     <PlaceCover id={place.id} name={place.name} category={place.category} imageUrl={realPlace?.imageUrl} large>
       <FavoriteAction name={`${place.name}, ${place.destination}`} saved={saved} busy={pendingId === placeId} disabled={items === null || pendingId !== null} compact onPress={async () => setMessage(await (saved ? remove(placeId) : save(placeId)))} />
     </PlaceCover>
@@ -73,8 +74,9 @@ export default function PlaceDetails() {
           {realPlace.typicalDurationMinutes !== null && <Text style={styles.detail}>Thời lượng tham quan {realPlace.typicalDurationMinutes} phút</Text>}
         </View>}
         <View style={styles.row}>
-          <Link href="/places" style={styles.link}>Đóng</Link>
-          {place && (catalog || testSignInEnabled) && <Link href={catalog ? { pathname: "/trip", params: { tripId: "demo", placeId } } : { pathname: "/trip", params: { placeId } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])}>Thêm vào lịch trình</Link>}
+          <InternalLink href="/places" style={styles.link} dismiss>Đóng</InternalLink>
+          {realPlace && testSignInEnabled && <InternalLink href={{ pathname: "/trip", params: { placeId, fromPlace: "detail" } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])} replace={false}>Thêm vào lịch trình</InternalLink>}
+          {catalog && <InternalLink href={{ pathname: "/trip", params: { tripId: "demo" } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])}>Xem chuyến đi mẫu</InternalLink>}
         </View>
         {message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
       </>}

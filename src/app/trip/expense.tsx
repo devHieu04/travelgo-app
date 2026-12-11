@@ -1,15 +1,15 @@
-import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 
 import { TestAuthError } from "@/features/account/testAuthApi";
 import { useTestSession } from "@/features/account/TestSessionProvider";
-import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { InternalLink } from "@/features/stitch-preview/InternalLink";
+import { expenseCategories, formatExpenseDate, parseExpenseDate } from "@/features/trips/expensePresentation";
 import { TripPageState } from "@/features/trips/TripPageState";
 import { formatVnd, type Expense, type TripDetail } from "@/features/trips/tripTypes";
 import { useTripData } from "@/features/trips/useTripData";
-
-const categories = { food: "Ăn uống", lodging: "Lưu trú", transport: "Di chuyển", activity: "Hoạt động", shopping: "Mua sắm", other: "Khác" };
 
 function expenseId() {
   return globalThis.crypto?.randomUUID?.() ?? "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (token) => {
@@ -23,12 +23,16 @@ function amountOf(text: string): number | null {
   return Number(text);
 }
 
-function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense }) {
+function ExpenseForm({ trip, existing, cancelHref }: { trip: TripDetail; existing?: Expense; cancelHref: Href }) {
   const router = useRouter();
   const { tripRequest } = useTestSession();
   const [id] = useState(expenseId);
   const [title, setTitle] = useState(existing?.title ?? "");
   const [amountText, setAmount] = useState(existing?.amount.toString() ?? "");
+  const [initialTimestamp] = useState(() => existing?.spentAt ?? new Date().toISOString());
+  const originalDate = formatExpenseDate(initialTimestamp);
+  const [date, setDate] = useState(originalDate);
+  const [dateError, setDateError] = useState(false);
   const [payer, setPayer] = useState(existing?.paidByMemberId ?? "");
   const [selected, setSelected] = useState<string[]>(existing?.shares.map(({ memberId }) => memberId) ?? []);
   const [method, setMethod] = useState<Expense["splitMethod"]>(existing?.splitMethod ?? "equal");
@@ -44,6 +48,9 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
 
   async function save() {
     if (saving || !balanced || amount === null) return;
+    const parsedDate = parseExpenseDate(date);
+    if (!parsedDate) { setDateError(true); return; }
+    const spentAt = date.trim() === originalDate ? (existing ? undefined : initialTimestamp) : parsedDate;
     if (!title.trim() || Array.from(title.trim()).length > 200 || !payer) {
       setError("Nhập tên khoản chi và chọn người trả.");
       return;
@@ -59,13 +66,14 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
       }
       await tripRequest(existing ? `${endpoint}/${existing.id}` : endpoint, existing ? "PATCH" : "POST", {
         ...(existing ? {} : { id }), title: title.trim(), amount, paidByMemberId: payer, category, splitMethod: method, memberIds: selected,
-        ...(method === "exact" ? { shares } : {}), ...(existing?.note ? { note: existing.note } : {}),
+        ...(method === "exact" ? { shares } : {}), ...(existing?.note ? { note: existing.note } : {}), ...(spentAt && { spentAt }),
       });
       router.replace({ ...backHref, params: { ...backHref.params, saved: recordId } });
     } catch (failure) {
       if (failure instanceof TestAuthError && failure.status === undefined) {
         const latest = await tripRequest<Expense[]>(endpoint).catch(() => undefined);
         const confirmed = latest?.find((expense) => expense.id === recordId && expense.amount === amount && expense.title === title.trim() && expense.paidByMemberId === payer && expense.category === category && expense.splitMethod === method &&
+          (!spentAt || Date.parse(expense.spentAt) === Date.parse(spentAt)) &&
           expense.shares.length === shares.length && shares.every((share) => expense.shares.some((row) => row.memberId === share.memberId && row.amount === share.amount)));
         if (confirmed) { router.replace({ ...backHref, params: { ...backHref.params, saved: recordId } }); return; }
       }
@@ -78,10 +86,15 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
     <TextInput accessibilityLabel="Tên khoản chi" value={title} onChangeText={setTitle} editable={!saving} style={styles.input} />
     <Text style={styles.label}>Tổng số tiền chi (VND) *</Text>
     <TextInput accessibilityLabel="Số tiền VND" keyboardType="number-pad" value={amountText} onChangeText={setAmount} editable={!saving} style={styles.input} />
+    <View style={local.dateField}>
+      <Text style={styles.label}>Ngày ghi nhận</Text>
+      <TextInput accessibilityLabel="Ngày chi" value={date} placeholder="DD/MM/YYYY" maxLength={10} autoCorrect={false} editable={!saving} style={styles.input} onChangeText={(value) => { setDate(value); setDateError(false); }} />
+      {dateError && <Text accessibilityRole="alert" style={styles.error}>Nhập ngày chi hợp lệ theo định dạng DD/MM/YYYY.</Text>}
+    </View>
     <Text style={styles.label}>Người trả</Text>
     <View style={styles.row}>{trip.members.map((member) => <PreviewButton key={member.id} label={`Người trả: ${member.displayName}`} secondary={payer !== member.id} disabled={saving} onPress={() => setPayer(member.id)} />)}</View>
     <Text style={styles.label}>Danh mục</Text>
-    <View style={styles.row}>{Object.entries(categories).map(([key, value]) => <PreviewButton key={key} label={value} secondary={category !== key} disabled={saving} onPress={() => setCategory(key)} />)}</View>
+    <View style={styles.row}>{Object.entries(expenseCategories).map(([key, { label }]) => <PreviewButton key={key} label={label} secondary={category !== key} disabled={saving} onPress={() => setCategory(key)} />)}</View>
     <Text style={styles.label}>Chia cho</Text>
     <View style={styles.row}>{trip.members.map((member) => <PreviewButton key={member.id} label={`Phần của ${member.displayName}`} secondary={!selected.includes(member.id)} disabled={saving} onPress={() => setSelected((ids) => ids.includes(member.id) ? ids.filter((value) => value !== member.id) : [...ids, member.id])} />)}</View>
     <View style={styles.row}>
@@ -99,25 +112,34 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
       <Text accessibilityRole="alert" style={balanced ? styles.success : styles.error}>{balanced ? `✓ Tổng tiền chia đã khớp 100% (${formatVnd(amount)})` : `Tổng phần chia chưa khớp. Đã nhập ${total.toLocaleString("vi-VN")} đ trên ${formatVnd(amount)}.`}</Text>
     </View>}
     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-    <View style={styles.row}>
-      <Link href={backHref} replace style={styles.link}>Hủy</Link>
-      <PreviewButton label={saving ? "Đang lưu…" : "Lưu khoản chi"} disabled={saving || !balanced} onPress={() => void save()} />
+    <View style={local.actions}>
+      <InternalLink href={cancelHref} style={local.cancel}>Hủy</InternalLink>
+      <View style={local.primary}><PreviewButton label={saving ? "Đang lưu…" : "Lưu khoản chi"} disabled={saving || !balanced} onPress={() => void save()} /></View>
     </View>
   </View>;
 }
 
 export default function ExpenseScreen() {
-  const { tripId, expenseId: existingId } = useLocalSearchParams<{ tripId?: string; expenseId?: string }>();
+  const { tripId, expenseId: existingId, from, itemId, estimateFrom } = useLocalSearchParams<{ tripId?: string; expenseId?: string; from?: string; itemId?: string; estimateFrom?: string }>();
   const { authenticated } = useTestSession();
   const trip = useTripData<TripDetail>(tripId);
   const expenses = useTripData<Expense[]>(existingId ? tripId : undefined, "/expenses");
   const existing = expenses.data?.find(({ id }) => id === existingId);
-  const back = tripId ? { pathname: "/trip/budget" as const, params: { tripId } } : "/trip" as const;
+  const back: Href = !tripId ? "/trip" : from === "estimate"
+    ? { pathname: "/trip/estimate", params: { tripId, ...(itemId && { itemId }), ...(estimateFrom === "budget" && { from: "budget" }) } }
+    : { pathname: "/trip/budget", params: { tripId } };
 
-  return <PreviewLayout title={existingId ? "Sửa khoản chi" : "Thêm khoản chi mới"} subtitle={trip.data?.title ?? "Khám phá Đà Nẵng 3N2Đ"} backHref={back} backLabel="Quay lại" presentation="sheet" tab="budget" tripId={tripId}>
-    <TripPageState authenticated={authenticated} tripId={tripId} loading={trip.loading || expenses.loading} error={trip.error ?? expenses.error} reload={() => void Promise.all([trip.reload(), expenses.reload()])} />
+  return <PreviewLayout title={existingId ? "Sửa khoản chi" : "Thêm khoản chi mới"} subtitle={trip.data?.title ?? "Thông tin khoản chi"} backHref={back} backLabel="Quay lại" dismissBack presentation="sheet" tab={from === "estimate" && estimateFrom !== "budget" ? "trip" : "budget"} tripId={tripId}>
+    <TripPageState screen="expense" authenticated={authenticated} tripId={tripId} expenseId={existingId} itemId={from === "estimate" ? itemId : undefined} from={from === "estimate" ? "estimate" : undefined} estimateFrom={estimateFrom === "budget" ? "budget" : undefined} loading={trip.loading || expenses.loading} error={trip.error ?? expenses.error} reload={() => void Promise.all([trip.reload(), expenses.reload()])} />
     {trip.data?.status === "cancelled" && <Text style={styles.text}>Chuyến đã hủy. Bạn có thể xem sổ chi.</Text>}
     {expenses.data && !existing && <Text style={styles.error}>Không tìm thấy khoản chi.</Text>}
-    {trip.data && trip.data.status !== "cancelled" && (!existingId || existing) && <ExpenseForm key={`${trip.data.id}:${existingId ?? "new"}`} trip={trip.data} existing={existing} />}
+    {trip.data && trip.data.status !== "cancelled" && (!existingId || existing) && <ExpenseForm key={`${trip.data.id}:${existingId ?? "new"}`} trip={trip.data} existing={existing} cancelHref={back} />}
   </PreviewLayout>;
 }
+
+const local = StyleSheet.create({
+  dateField: { backgroundColor: stitchColors.low, borderRadius: 18, padding: 12, gap: 6 },
+  actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  cancel: { textAlign: "center", minHeight: 44, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: stitchColors.high, borderRadius: 22, overflow: "hidden", color: stitchColors.primaryDark, fontWeight: "700" },
+  primary: { flexGrow: 1, flexBasis: 144 },
+});

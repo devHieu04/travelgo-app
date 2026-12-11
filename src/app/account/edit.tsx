@@ -1,11 +1,14 @@
-import { Link, Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { AccountField } from "@/features/account/AccountField";
 import { useTestProfile } from "@/features/account/useTestProfile";
 import { useTestSession } from "@/features/account/TestSessionProvider";
+import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { ProfileIdentity } from "@/features/account/ProfileIdentity";
-import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { InternalLink } from "@/features/stitch-preview/InternalLink";
 
 export default function EditProfileScreen() {
   const { demo } = useLocalSearchParams<{ demo?: string }>();
@@ -16,8 +19,10 @@ export default function EditProfileScreen() {
   const [name, setName] = useState<string | undefined>(demoMode ? "Nguyễn An" : undefined);
   const [saveError, setSaveError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const backHref = demoMode ? "/account?demo=1" : "/account";
+  const identity = demoMode ? { id: "demo-profile", displayName: "Nguyễn An", avatarUrl: null } : value;
 
-  if (!authenticated && !demoMode) return <Redirect href="/account/sign-in" />;
+  if (!authenticated && !demoMode) return <Redirect href={testSignInEnabled ? { pathname: "/account/sign-in", params: { next: "profileEdit" } } : "/account"} />;
 
   async function save() {
     if (saving || (!value && !demoMode)) return;
@@ -30,7 +35,7 @@ export default function EditProfileScreen() {
     setSaving(true);
     try {
       if (!demoMode) await profile(displayName);
-      router.replace(demoMode ? "/account?demo=1" : "/account");
+      router.replace(backHref);
     } catch (failure) {
       setSaveError(failure instanceof Error ? failure.message : "Chưa lưu được thay đổi.");
     } finally {
@@ -39,24 +44,38 @@ export default function EditProfileScreen() {
   }
 
   return (
-    <PreviewLayout title="Chỉnh sửa hồ sơ" subtitle="Cập nhật họ và tên hiển thị" backHref={demoMode ? "/account?demo=1" : "/account"} backLabel="Quay lại" hero={value ? <ProfileIdentity profile={value} /> : demoMode ? <ProfileIdentity profile={{ id: "demo-profile", displayName: name ?? "Nguyễn An", avatarUrl: null }} /> : undefined}>
+    <PreviewLayout title="Chỉnh sửa hồ sơ" subtitle="Cập nhật họ và tên hiển thị" backHref={backHref} backLabel="Quay lại" hero={identity && <View style={local.intro}>
+      <Text style={styles.badge}>Đang chỉnh sửa</Text>
+      <ProfileIdentity profile={identity} editing demo={demoMode} />
+    </View>}>
       <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.label}>Thông tin cá nhân</Text>
+        <View style={local.heading}>
+          <Text accessibilityRole="header" style={local.sectionTitle}>Thông tin cá nhân</Text>
+          {identity && <Text style={styles.detail}>Bắt buộc *</Text>}
+        </View>
         {(value || demoMode) && <>
-          <Text style={styles.label}>Họ và tên</Text>
-          <TextInput accessibilityLabel="Họ và tên" value={name ?? value?.displayName ?? ""} onChangeText={(updated) => { setName(updated); setSaveError(undefined); }} editable={!saving} autoCapitalize="words" style={styles.input} />
-          {saveError && <Text accessibilityRole="alert" style={styles.error}>{saveError}</Text>}
+          <AccountField label="Họ và tên" value={name ?? value?.displayName ?? ""} onChangeText={(updated) => { setName(updated); setSaveError(undefined); }} editable={!saving} autoCapitalize="words" error={saveError} />
+          <Text style={styles.detail}>Tên này hiển thị trên hồ sơ TravelGo.</Text>
         </>}
-        {!value && !error && <Text style={styles.text}>Đang tải hồ sơ…</Text>}
+        {!demoMode && !value && !error && <Text accessibilityLiveRegion="polite" style={styles.text}>Đang tải hồ sơ…</Text>}
         {error && <>
           <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
           <PreviewButton label="Thử tải lại hồ sơ" secondary onPress={retry} />
         </>}
       </View>
-      <View style={styles.row}>
-        <Link href="/account" replace style={styles.link}>Hủy</Link>
-        {(value || demoMode) && <PreviewButton label={saving ? "Đang lưu…" : "Lưu thay đổi"} disabled={saving} onPress={() => void save()} />}
+      <View style={local.actions}>
+        <InternalLink href={backHref} style={local.cancel}>Hủy</InternalLink>
+        {identity && <View style={local.save}><PreviewButton label={saving ? "Đang lưu…" : "Lưu thay đổi"} disabled={saving} onPress={() => void save()} /></View>}
       </View>
     </PreviewLayout>
   );
 }
+
+const local = StyleSheet.create({
+  intro: { gap: 8 },
+  heading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 },
+  sectionTitle: { color: stitchColors.ink, fontSize: 20, fontWeight: "800" },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
+  save: { flexGrow: 1, flexBasis: 145 },
+  cancel: { textAlign: "center", minHeight: 44, paddingHorizontal: 18, paddingVertical: 12, color: stitchColors.primaryDark, backgroundColor: stitchColors.high, fontWeight: "700", borderRadius: 22, overflow: "hidden" },
+});

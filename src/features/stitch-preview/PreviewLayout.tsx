@@ -1,4 +1,4 @@
-import { Link, type Href } from "expo-router";
+import { router, type Href } from "expo-router";
 import type { PropsWithChildren, ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,8 +8,10 @@ type PageProps = PropsWithChildren<{
   subtitle: string;
   backHref: Href;
   backLabel: string;
+  dismissBack?: boolean;
+  onBack?: () => void;
   notice?: string;
-  presentation?: "auth" | "sheet" | "payment";
+  presentation?: "auth" | "sheet" | "payment" | "bottomSheet";
   tab?: StitchTab;
   tripId?: string;
   hero?: ReactNode;
@@ -36,34 +38,63 @@ export function StitchTabs({ active, tripId }: { active: StitchTab; tripId?: str
   ];
   return <View style={previewStyles.tabBar} accessibilityRole="navigation">
     <View style={previewStyles.tabRow}>
-      {tabs.map(({ id, title, icon, href }) => <Link key={id} href={href} replace asChild>
-        <Pressable accessibilityRole="link" accessibilityLabel={title} accessibilityState={{ selected: active === id }} style={StyleSheet.flatten([previewStyles.tab, active === id && previewStyles.selectedTab])}>
-          <Text aria-hidden style={previewStyles.tabIcon}>{icon}</Text>
-          <Text numberOfLines={2} style={[previewStyles.tabText, active === id && previewStyles.selectedTabText]}>{title}</Text>
-        </Pressable>
-      </Link>)}
+      {tabs.map(({ id, title, icon, href }) => <Pressable
+        key={id}
+        accessibilityRole="link"
+        accessibilityLabel={title}
+        accessibilityState={{ selected: active === id }}
+        onPress={() => router.replace(href)}
+        style={StyleSheet.flatten([previewStyles.tab, active === id && previewStyles.selectedTab])}
+      >
+        <Text aria-hidden style={previewStyles.tabIcon}>{icon}</Text>
+        <Text numberOfLines={2} style={[previewStyles.tabText, active === id && previewStyles.selectedTabText]}>{title}</Text>
+      </Pressable>)}
     </View>
   </View>;
 }
 
-export function PreviewLayout({ title, subtitle, backHref, backLabel, notice, presentation, tab, tripId, hero, children }: PageProps) {
+export function PreviewLayout({ title, subtitle, backHref, backLabel, dismissBack, onBack, notice, presentation, tab, tripId, hero, children }: PageProps) {
+  const bottomSheet = presentation === "bottomSheet";
+  const goBack = () => {
+    onBack?.();
+    if (dismissBack) router.dismissTo(backHref);
+    else router.replace(backHref);
+  };
   return (
     <SafeAreaView style={previewStyles.screen}>
       <View style={previewStyles.topBar}>
         <View style={previewStyles.header}>
-          <Link href={backHref} accessibilityLabel={backLabel} style={previewStyles.back}>‹</Link>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={backLabel}
+            onPress={goBack}
+            style={previewStyles.back}
+          >
+            <Text style={previewStyles.backGlyph}>‹</Text>
+          </Pressable>
           <Text accessibilityRole="header" numberOfLines={2} style={previewStyles.headerTitle}>{title}</Text>
-          <Link href="/account" accessibilityLabel="Tài khoản" style={previewStyles.accountMark}>●</Link>
+          <Pressable accessibilityRole="link" accessibilityLabel="Tài khoản" onPress={() => router.replace("/account")}>
+            <Text style={previewStyles.accountMark}>●</Text>
+          </Pressable>
         </View>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[previewStyles.page, presentation === "auth" && previewStyles.authPage]}>
-        {hero ?? <View style={[previewStyles.intro, (presentation === "auth" || presentation === "payment") && previewStyles.centerIntro]}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={bottomSheet && previewStyles.sheetBackdrop} contentContainerStyle={[previewStyles.page, presentation === "auth" && previewStyles.authPage, bottomSheet && previewStyles.bottomSheetPage]}>
+        {hero ?? (!bottomSheet && <View style={[previewStyles.intro, (presentation === "auth" || presentation === "payment") && previewStyles.centerIntro]}>
           {notice && <Text style={previewStyles.badge}>{notice}</Text>}
           {presentation === "auth" && <Text style={previewStyles.wordmark}>TravelGo</Text>}
           <Text style={previewStyles.caption}>{subtitle}</Text>
-        </View>}
-        <View style={presentation === "sheet" ? previewStyles.sheet : previewStyles.body}>
-          {presentation === "sheet" && <View style={previewStyles.handle} />}
+        </View>)}
+        <View style={[presentation === "sheet" || bottomSheet ? previewStyles.sheet : previewStyles.body, bottomSheet && previewStyles.bottomSheet]}>
+          {(presentation === "sheet" || bottomSheet) && <View style={previewStyles.handle} />}
+          {bottomSheet && <View style={previewStyles.sheetHeader}>
+            <View style={previewStyles.sheetHeading}>
+              <Text accessibilityRole="header" style={previewStyles.title}>{title}</Text>
+              <Text style={previewStyles.caption}>{subtitle}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Đóng bảng" onPress={goBack}>
+              <Text style={previewStyles.sheetClose}>×</Text>
+            </Pressable>
+          </View>}
           {children}
         </View>
       </ScrollView>
@@ -87,10 +118,17 @@ export const previewStyles = StyleSheet.create({
   authPage: { maxWidth: 600, paddingHorizontal: 18, paddingTop: 28 },
   header: { width: "100%", maxWidth: 680, alignSelf: "center", flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 16, minHeight: 58 },
   headerTitle: { flex: 1, color: stitchColors.ink, textAlign: "center", fontWeight: "800", fontSize: 16 },
-  back: { color: stitchColors.primary, fontSize: 32, minWidth: 44, minHeight: 44, textAlign: "center", lineHeight: 42 },
+  back: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  backGlyph: { color: stitchColors.primary, fontSize: 32, lineHeight: 42, textAlign: "center" },
   accountMark: { color: stitchColors.primary, backgroundColor: stitchColors.mint, overflow: "hidden", borderRadius: 22, textAlign: "center", minWidth: 44, minHeight: 44, lineHeight: 44 },
   body: { gap: 16 },
   sheet: { gap: 16, backgroundColor: stitchColors.card, borderRadius: 28, padding: 16, borderWidth: 1, borderColor: stitchColors.outline },
+  sheetBackdrop: { backgroundColor: "#a6a8b4" },
+  bottomSheetPage: { flexGrow: 1, justifyContent: "flex-end", paddingHorizontal: 0, paddingTop: 96, paddingBottom: 0 },
+  bottomSheet: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingHorizontal: 20, paddingBottom: 24 },
+  sheetHeader: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  sheetHeading: { flex: 1, gap: 4 },
+  sheetClose: { minWidth: 44, minHeight: 44, lineHeight: 44, textAlign: "center", fontSize: 26, color: stitchColors.ink, backgroundColor: stitchColors.high, borderRadius: 22, overflow: "hidden" },
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: stitchColors.high, alignSelf: "center" },
   wordmark: { color: stitchColors.primary, fontSize: 32, fontWeight: "800", letterSpacing: -1 },
   intro: { alignItems: "flex-start", gap: 10, paddingVertical: 4 },

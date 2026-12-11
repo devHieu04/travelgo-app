@@ -1,59 +1,71 @@
 import { Link } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { testSignInEnabled } from "@/features/account/testAuthApi";
+import { useTestProfile } from "@/features/account/useTestProfile";
+import { useTestSession } from "@/features/account/TestSessionProvider";
+import { previewStyles as styles, StitchTabs, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { ScenicCover } from "@/features/stitch-preview/ScenicCover";
+import { TripList } from "@/features/trips/TripList";
 
 export default function Index() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>TravelGo</Text>
-      <Text style={styles.subtitle}>
-        Lên lịch trình và ngân sách chung cho cả nhóm.
-      </Text>
-      <View style={styles.navigation}>
-        <Link href="/places" style={styles.link}>Địa điểm</Link>
-        <Link href="/favorites" style={styles.link}>Yêu thích</Link>
-        <Link href="/account" style={styles.link}>Tài khoản</Link>
-      </View>
-      <Text style={styles.previewTitle}>Bản xem Stitch</Text>
-      <View style={styles.previewNavigation}>
-        <Link href={{ pathname: "/trip", params: { tripId: "demo" } }} style={styles.previewLink}>Workspace</Link>
-        <Link href={{ pathname: "/trip/budget", params: { tripId: "demo" } }} style={styles.previewLink}>Ngân sách</Link>
-        <Link href={{ pathname: "/trip/expense", params: { tripId: "demo" } }} style={styles.previewLink}>Khoản chi</Link>
-        <Link href={{ pathname: "/trip/estimate", params: { tripId: "demo" } }} style={styles.previewLink}>Dự trù</Link>
-        <Link href={{ pathname: "/trip/packing", params: { tripId: "demo" } }} style={styles.previewLink}>Hành lý</Link>
-        <Link href={{ pathname: "/trip/settlement", params: { tripId: "demo" } }} style={styles.previewLink}>VietQR</Link>
-        <Link href="/account?demo=1" style={styles.previewLink}>Profile</Link>
+  const { authenticated } = useTestSession();
+  const { value: profile } = useTestProfile();
+
+  const discovery = <ScenicCover photo prominent={!authenticated}>
+    <Text style={local.spot}>Bãi biển Mỹ Khê · Đà Nẵng</Text>
+    <Text accessibilityRole="header" style={local.headline}>{authenticated ? "Gợi ý cho chuyến đi tiếp theo" : "Lên kế hoạch cho chuyến đi cùng nhau"}</Text>
+    <Link href="/places" style={local.explore}>Khám phá địa điểm →</Link>
+  </ScenicCover>;
+
+  return <SafeAreaView style={styles.screen}>
+    <View style={styles.topBar}>
+      <View style={local.header}>
+        <Text accessibilityRole="header" style={local.brand}>TravelGo</Text>
+        <Link href={!authenticated && testSignInEnabled ? { pathname: "/account/sign-in", params: { authFrom: "home" } } : "/account"} style={local.profile}>{!authenticated && testSignInEnabled ? "Đăng nhập" : "Tài khoản"}</Link>
       </View>
     </View>
-  );
+    <ScrollView contentContainerStyle={styles.page}>
+      {authenticated ? <>
+        <View style={local.welcome}>
+          <Text accessibilityRole="header" style={styles.title}>{profile ? `Chào ${profile.displayName}!` : "Tổng quan chuyến đi"}</Text>
+          <Text style={styles.caption}>Mở lịch trình hoặc tiếp tục theo dõi chi phí và hành lý của nhóm.</Text>
+        </View>
+        <TripList title="Chuyến đi của bạn" showActions fromHome />
+        {discovery}
+      </> : <>
+        {discovery}
+        <View style={[styles.card, local.example]}>
+          <Text accessibilityRole="header" style={styles.label}>Chuyến đi mẫu · Đà Nẵng 3N2Đ</Text>
+          <Text style={styles.detail}>Thử lên lịch, xem sổ chi và danh sách hành lý của nhóm.</Text>
+          <Link href={{ pathname: "/trip", params: { tripId: "demo" } }} style={styles.link}>Xem lịch trình mẫu →</Link>
+        </View>
+      </>}
+      <View style={local.saved}>
+        <View style={local.savedIcon}><Text aria-hidden style={local.savedSymbol}>♡</Text></View>
+        <View style={local.savedText}>
+          <Text accessibilityRole="header" style={styles.label}>Địa điểm đã lưu</Text>
+          <Text style={styles.detail}>Xem lại các địa điểm yêu thích trên thiết bị.</Text>
+        </View>
+        <Link href="/favorites" accessibilityLabel="Mở địa điểm đã lưu" style={styles.link}>Mở <Text aria-hidden>›</Text></Link>
+      </View>
+    </ScrollView>
+    <StitchTabs active="home" />
+  </SafeAreaView>;
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    gap: 8,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: "700",
-  },
-  subtitle: {
-    fontSize: 16,
-    textAlign: "center",
-    opacity: 0.7,
-  },
-  navigation: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 16, marginTop: 16 },
-  link: {
-    backgroundColor: "#e5f2ed",
-    color: "#17342c",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 10,
-    fontWeight: "700",
-  },
-  previewTitle: { marginTop: 24, color: "#00685f", fontSize: 14, fontWeight: "800" },
-  previewNavigation: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 10 },
-  previewLink: { backgroundColor: "#e2e7ff", color: "#004c46", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, fontWeight: "700" },
+const local = StyleSheet.create({
+  header: { width: "100%", maxWidth: 680, alignSelf: "center", minHeight: 60, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  brand: { color: stitchColors.primary, fontWeight: "800", fontSize: 24, letterSpacing: -0.7 },
+  profile: { color: stitchColors.primaryDark, fontSize: 13, fontWeight: "800", paddingVertical: 12, paddingHorizontal: 14, backgroundColor: stitchColors.mint, borderRadius: 20, overflow: "hidden" },
+  spot: { color: stitchColors.mint, fontSize: 13, fontWeight: "800" },
+  headline: { color: stitchColors.card, fontSize: 29, lineHeight: 35, fontWeight: "800", letterSpacing: -0.6 },
+  explore: { alignSelf: "flex-start", color: stitchColors.card, fontSize: 15, fontWeight: "800", paddingVertical: 12 },
+  example: { gap: 6, padding: 18 },
+  welcome: { gap: 6, paddingVertical: 4 },
+  saved: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 20, backgroundColor: stitchColors.low },
+  savedIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 21, backgroundColor: stitchColors.mint },
+  savedSymbol: { color: stitchColors.primaryDark, fontSize: 25, fontWeight: "800" },
+  savedText: { flex: 1, minWidth: 0, gap: 4 },
 });

@@ -1,4 +1,3 @@
-import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -10,6 +9,7 @@ import type { Place } from "@/features/favorites/types";
 import { listDestinations, listPlaces, placeCategories, type CataloguePlace, type Destination } from "@/features/places/catalogueApi";
 import { PlaceCover } from "@/features/places/PlaceCover";
 import { PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { InternalLink } from "@/features/stitch-preview/InternalLink";
 
 const destinations = [...new Set(catalog?.map((place) => place.destination))];
 const sampleCategories = [...new Set(catalog?.map((place) => place.category))];
@@ -23,7 +23,8 @@ export default function PlacesScreen() {
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [retry, setRetry] = useState(0);
-  const [remoteDestinations, setRemoteDestinations] = useState<Destination[]>([]);
+  const [destinationRetry, setDestinationRetry] = useState(0);
+  const [remoteDestinations, setRemoteDestinations] = useState<{ attempt: number; items?: Destination[]; error?: string }>();
   const [remote, setRemote] = useState<{ key: string; items: CataloguePlace[]; total: number; error?: string }>();
   const [message, setMessage] = useState<string | null>(null);
   const { items, pendingId, readError, refresh, save, remove } = useFavorites();
@@ -32,9 +33,13 @@ export default function PlacesScreen() {
   useEffect(() => {
     if (catalog) return;
     let active = true;
-    void listDestinations().then((result) => { if (active) setRemoteDestinations(result); }).catch(() => {});
+    void listDestinations().then((items) => {
+      if (active) setRemoteDestinations({ attempt: destinationRetry, items });
+    }).catch(() => {
+      if (active) setRemoteDestinations({ attempt: destinationRetry, error: "Không tải được điểm đến. Vui lòng thử lại." });
+    });
     return () => { active = false; };
-  }, [retry]);
+  }, [destinationRetry]);
 
   useEffect(() => {
     if (catalog) return;
@@ -59,8 +64,9 @@ export default function PlacesScreen() {
   );
   if (alphabetical) sampleResults?.sort((a, b) => a.name.localeCompare(b.name, "vi"));
   const page = remote?.key === key ? remote : undefined;
-  const places = catalog ? sampleResults : page?.items.filter((place) => !onlyOpen || place.hours === "Đang mở");
-  const filters = catalog ? destinations.map((name) => ({ id: name, name })) : remoteDestinations;
+  const places = catalog ? sampleResults : !page?.error ? page?.items.filter((place) => !onlyOpen || place.hours === "Đang mở") : undefined;
+  const destinationState = remoteDestinations?.attempt === destinationRetry ? remoteDestinations : undefined;
+  const filters = catalog ? destinations.map((name) => ({ id: name, name })) : remoteDestinations?.items ?? [];
   const categoryOptions = catalog ? sampleCategories.map((label) => [label, label]) : Object.entries(placeCategories);
   const destinationName = filters.find(({ id }) => id === destination)?.name ?? "Tất cả điểm đến";
 
@@ -73,8 +79,14 @@ export default function PlacesScreen() {
         </Pressable>
       </View>
     }>
-        {selectingDestination && <View style={styles.row}>
-          {[{ id: "", name: "Tất cả điểm đến" }, ...filters].map(({ id, name }) => <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: destination === id }} onPress={() => { setDestination(id); setOffset(0); setSelectingDestination(false); }} style={[local.chip, destination === id && local.selected]}><Text style={[local.chipText, destination === id && local.selectedText]}>{name}</Text></Pressable>)}
+        {selectingDestination && <View style={styles.card}>
+          <View style={styles.row}>{[{ id: "", name: "Tất cả điểm đến" }, ...filters].map(({ id, name }) => <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected: destination === id }} onPress={() => { setDestination(id); setOffset(0); setSelectingDestination(false); }} style={[local.chip, destination === id && local.selected]}><Text style={[local.chipText, destination === id && local.selectedText]}>{name}</Text></Pressable>)}</View>
+          {!catalog && !destinationState && <Text accessibilityLiveRegion="polite" style={styles.text}>Đang tải điểm đến…</Text>}
+          {destinationState?.items?.length === 0 && <Text style={styles.detail}>Chưa có điểm đến trong danh mục.</Text>}
+          {destinationState?.error && <>
+            <Text accessibilityRole="alert" style={styles.error}>{destinationState.error}</Text>
+            <Text accessibilityRole="button" style={styles.link} onPress={() => setDestinationRetry((value) => value + 1)}>Thử tải lại điểm đến</Text>
+          </>}
         </View>}
             <TextInput
               accessibilityLabel="Tìm địa điểm"
@@ -149,8 +161,8 @@ export default function PlacesScreen() {
                   {items !== null && <Text style={styles.detail}>{saved ? "Đã lưu" : "Chưa lưu"}</Text>}
                 </View>
                 <View style={styles.row}>
-                  <Link href={{ pathname: "/places/[placeId]", params: { placeId: place.id } }} accessibilityLabel={`Xem chi tiết ${place.name}`} style={styles.link}>Chi tiết</Link>
-                  {!catalog && testSignInEnabled && <Link href={{ pathname: "/trip", params: { placeId: place.id } }} style={local.action}>Thêm vào lịch trình</Link>}
+                  <InternalLink href={{ pathname: "/places/[placeId]", params: { placeId: place.id } }} accessibilityLabel={`Xem chi tiết ${place.name}`} style={styles.link} replace={false}>Chi tiết</InternalLink>
+                  {!catalog && testSignInEnabled && <InternalLink href={{ pathname: "/trip", params: { placeId: place.id, fromPlace: "catalogue" } }} style={local.action} replace={false}>Thêm vào lịch trình</InternalLink>}
                 </View>
               </View>
             </View>

@@ -1,9 +1,10 @@
-import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
 import { useTestSession } from "@/features/account/TestSessionProvider";
 import { PreviewButton, PreviewLayout, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { TripPageState } from "@/features/trips/TripPageState";
 import type { PackingItem, TripDetail } from "@/features/trips/tripTypes";
 import { useTripData } from "@/features/trips/useTripData";
@@ -35,17 +36,17 @@ function PackingForm({ trip, item }: { trip: TripDetail; item?: PackingItem }) {
     } finally { setBusy(false); }
   }
 
-  return <View style={styles.card}>
-      <Text style={styles.label}>Tên đồ dùng</Text>
+  return <View style={styles.body}>
+      <Text style={styles.label}>Tên món đồ / vật dụng *</Text>
       <TextInput accessibilityLabel="Tên đồ dùng" value={title} onChangeText={setTitle} editable={!busy} style={styles.input} />
-      <Text style={styles.label}>Người mang</Text>
+      <Text style={styles.label}>Người mang / Chuẩn bị</Text>
       <View style={styles.row}>
         <PreviewButton label="Chưa phân công" secondary={assignee !== null} disabled={busy} onPress={() => setAssignee(null)} />
         {trip.members.map((member) => <PreviewButton key={member.id} label={member.displayName} secondary={assignee !== member.id} disabled={busy} onPress={() => setAssignee(member.id)} />)}
       </View>
       {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       <PreviewButton label={busy ? "Đang lưu…" : "Lưu đồ dùng"} disabled={busy} onPress={() => void save()} />
-      <Link href={backHref} replace style={styles.link}>Hủy</Link>
+      <InternalLink href={backHref} style={styles.link}>Hủy</InternalLink>
     </View>;
 }
 
@@ -58,8 +59,8 @@ export default function NewPackingScreen() {
   const editable = trip.data?.membershipRole === "owner" && trip.data.status !== "cancelled";
   const backHref = tripId ? { pathname: "/trip/packing" as const, params: { tripId } } : "/trip" as const;
 
-  return <PreviewLayout title={itemId ? "Sửa đồ dùng" : "Thêm đồ dùng mới"} subtitle={trip.data?.title ?? "Khám phá Đà Nẵng 3N2Đ"} backHref={backHref} backLabel="Quay lại" presentation="sheet" tab="trip" tripId={tripId}>
-    <TripPageState authenticated={authenticated} tripId={tripId} loading={trip.loading || packing.loading} error={trip.error ?? packing.error} reload={() => void Promise.all([trip.reload(), packing.reload()])} />
+  return <PreviewLayout title={itemId ? "Sửa đồ dùng" : "Thêm đồ dùng mới"} subtitle={trip.data?.title ?? "Hành lý chuyến đi"} backHref={backHref} backLabel="Quay lại" presentation="bottomSheet" tab="trip" tripId={tripId}>
+    <TripPageState screen="packingNew" authenticated={authenticated} tripId={tripId} itemId={itemId} loading={trip.loading || packing.loading} error={trip.error ?? packing.error} reload={() => void Promise.all([trip.reload(), packing.reload()])} />
     {trip.data && !editable && <Text style={styles.error}>Bạn không được sửa hành lý cho chuyến này.</Text>}
     {packing.data && !item && <Text accessibilityRole="alert" style={styles.error}>Không tìm thấy đồ dùng.</Text>}
     {trip.data && editable && (!itemId || item) && <PackingForm key={`${trip.data.id}:${itemId ?? "new"}`} trip={trip.data} item={item} />}

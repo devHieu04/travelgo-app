@@ -1,14 +1,16 @@
-import { Link, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { PreviewLayout, previewStyles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { exampleAmount, exampleTotal, settlementExample } from "@/features/stitch-preview/settlementExample";
 import { SettlementParties, SettlementSummary } from "@/features/stitch-preview/SettlementSummary";
 
 export default function ReceiptScreen() {
   const { tripId } = useLocalSearchParams<{ tripId?: string }>();
+  const backHref = tripId ? { pathname: "/trip/budget" as const, params: { tripId } } : "/";
   return (
-    <PreviewLayout title="Biên lai giao dịch" subtitle={settlementExample.trip} backHref={{ pathname: "/trip/settlement", params: tripId ? { tripId } : {} }} backLabel="Về VietQR minh họa" presentation="payment" notice="Biên lai minh họa">
+    <PreviewLayout title="Biên lai giao dịch" subtitle={settlementExample.trip} backHref={backHref} backLabel={tripId ? "Quay lại" : "Trang chủ"} dismissBack presentation="payment" notice="Biên lai minh họa">
       <View style={styles.hero}>
         <Text aria-hidden style={styles.seal}>✓</Text>
         <Text style={previewStyles.badge}>Quyết toán thành công trong mô phỏng</Text>
@@ -17,7 +19,7 @@ export default function ReceiptScreen() {
       <SettlementParties />
       <SettlementSummary />
       <Text style={previewStyles.detail}>Biên lai dùng dữ liệu hư cấu, không xác nhận giao dịch hoặc thay đổi số dư thật.</Text>
-      <Link href={tripId ? { pathname: "/trip/budget", params: { tripId } } : "/"} style={previewStyles.link}>{tripId ? "Về sổ chi" : "Trang chủ"}</Link>
+      <InternalLink href={backHref} style={previewStyles.link}>{tripId ? "Về sổ chi" : "Trang chủ"}</InternalLink>
     </PreviewLayout>
   );
 }

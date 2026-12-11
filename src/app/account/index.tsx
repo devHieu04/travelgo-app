@@ -1,17 +1,19 @@
-import { Link, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { useTestProfile } from "@/features/account/useTestProfile";
 import { useTestSession } from "@/features/account/TestSessionProvider";
 import { ProfileIdentity } from "@/features/account/ProfileIdentity";
-import { PreviewButton, PreviewLayout, previewStyles } from "@/features/stitch-preview/PreviewLayout";
+import { PreviewButton, PreviewLayout, previewStyles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { TripList } from "@/features/trips/TripList";
 import type { TestProfile } from "@/features/account/testAuthApi";
 
 const demoProfile: TestProfile = { id: "demo-profile", displayName: "Nguyễn An", avatarUrl: null };
 
 export default function AccountScreen() {
+  const router = useRouter();
   const { demo } = useLocalSearchParams<{ demo?: string }>();
   const demoMode = demo === "1";
   const { authenticated, signOut } = useTestSession();
@@ -25,6 +27,7 @@ export default function AccountScreen() {
     setResponse(undefined);
     try {
       await signOut();
+      router.replace("/");
     } catch (failure) {
       setResponse(failure instanceof Error ? failure.message : "Chưa đăng xuất được.");
     } finally {
@@ -32,41 +35,54 @@ export default function AccountScreen() {
     }
   }
 
+  const identity = demoMode ? demoProfile : value;
+  const editHref = demoMode ? "/account/edit?demo=1" : "/account/edit";
+  const hero = (!authenticated || identity) && <ProfileIdentity profile={identity} demo={demoMode} action={
+    identity ? <InternalLink href={editHref} style={local.profileAction}>Chỉnh sửa hồ sơ <Text aria-hidden>›</Text></InternalLink> :
+      <InternalLink href="/account/sign-in" style={local.profileAction}>Mở đăng nhập <Text aria-hidden>›</Text></InternalLink>
+  } />;
+
   return (
-    <PreviewLayout title="Profile" subtitle="Thông tin tài khoản TravelGo" backHref="/" backLabel="Trang chủ" tab="account" hero={!authenticated || value || demoMode ? <ProfileIdentity profile={authenticated ? value ?? undefined : demoMode ? demoProfile : undefined} /> : undefined}>
+    <PreviewLayout title="Hồ sơ" subtitle="Thông tin tài khoản TravelGo" backHref="/" backLabel="Trang chủ" tab="account" hero={hero || undefined}>
       {demoMode ? <>
         <View style={previewStyles.card}>
-          <Text style={previewStyles.badge}>Đã xác minh danh tính</Text>
-          <Text style={previewStyles.label}>Hành trình đã đi</Text>
+          <Text accessibilityRole="header" style={local.sectionTitle}>Hành trình đã đi</Text>
+          <Text style={previewStyles.badge}>Minh họa</Text>
           <Text style={previewStyles.text}>Khám phá Đà Nẵng 3 ngày 2 đêm</Text>
           <Text style={previewStyles.detail}>Đã hoàn thành · 15/06/2025 – 17/06/2025</Text>
-          <Link href="/account/edit?demo=1" style={previewStyles.link}>Chỉnh sửa hồ sơ</Link>
         </View>
-        <View style={previewStyles.card}>
-          <Text style={previewStyles.label}>Tài khoản nhận tiền nhóm VietQR</Text>
-          <Text style={previewStyles.text}>Ngân hàng Quân Đội · Nguyễn An</Text>
-          <Text style={previewStyles.detail}>Quyết toán minh bạch</Text>
-          <Text style={previewStyles.success}>Đã xác thực</Text>
+        <View style={[previewStyles.card, local.bankCard]}>
+          <Text accessibilityRole="header" style={local.bankTitle}>Tài khoản nhận tiền nhóm VietQR</Text>
+          <Text style={previewStyles.badge}>Minh họa</Text>
+          <Text style={local.bankDetail}>Ngân hàng Quân Đội · Nguyễn An</Text>
         </View>
       </> : authenticated ? <>
-        <View style={previewStyles.card}>
-          {value && <>
-            <Link href="/account/edit" style={previewStyles.link}>Chỉnh sửa hồ sơ</Link>
-          </>}
-          {!value && !error && <Text style={previewStyles.text}>Đang tải hồ sơ…</Text>}
+        {(!value || error) && <View style={previewStyles.card}>
+          {!value && !error && <Text accessibilityLiveRegion="polite" style={previewStyles.text}>Đang tải hồ sơ…</Text>}
           {error && <>
             <Text accessibilityRole="alert" style={previewStyles.error}>{error}</Text>
             <PreviewButton label="Thử tải lại hồ sơ" secondary onPress={retry} />
           </>}
-        </View>
-        <TripList />
+        </View>}
+        <TripList title="Chuyến đi hiện tại" />
+      </> : null}
+      <View style={previewStyles.card}>
+        <Text accessibilityRole="header" style={local.sectionTitle}>Lối tắt</Text>
+        <InternalLink href="/favorites" style={local.shortcut}>Yêu thích <Text aria-hidden>›</Text></InternalLink>
+      </View>
+      {authenticated && !demoMode && <>
         {response && <Text accessibilityRole="alert" style={previewStyles.error}>{response}</Text>}
         <PreviewButton label={busy ? "Đang đăng xuất…" : "Đăng xuất thử nghiệm"} onPress={() => void logout()} disabled={busy} />
-      </> : <View style={previewStyles.card}>
-        <Text style={previewStyles.text}>Bạn vẫn có thể xem Địa điểm và dùng Yêu thích.</Text>
-        <Link href="/account/sign-in" style={previewStyles.link}>Mở đăng nhập</Link>
-      </View>}
-      <Link href="/favorites" style={previewStyles.link}>Yêu thích</Link>
+      </>}
     </PreviewLayout>
   );
 }
+
+const local = StyleSheet.create({
+  profileAction: { color: stitchColors.primaryDark, backgroundColor: stitchColors.low, fontWeight: "700", minHeight: 44, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 22, overflow: "hidden" },
+  sectionTitle: { color: stitchColors.ink, fontSize: 18, fontWeight: "800" },
+  shortcut: { color: stitchColors.primaryDark, fontWeight: "700", minHeight: 44, paddingVertical: 12 },
+  bankCard: { backgroundColor: stitchColors.primaryDark, alignItems: "flex-start", padding: 18, borderRadius: 28 },
+  bankTitle: { color: stitchColors.card, fontSize: 18, fontWeight: "800" },
+  bankDetail: { color: stitchColors.mint, fontSize: 14 },
+});
