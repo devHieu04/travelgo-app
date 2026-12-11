@@ -21,9 +21,9 @@ export default function SettlementScreen() {
   const receipt = { pathname: "/trip/receipt" as const, params: tripId ? { tripId } : {} };
 
   return (
-    <PreviewLayout title="Chuyển khoản VietQR" subtitle={settlementExample.trip} backHref={tripId ? { pathname: "/trip/budget", params: { tripId } } : "/"} backLabel={tripId ? "Về sổ chi" : "Trang chủ"} presentation="payment" notice="Thanh toán minh họa">
+    <PreviewLayout title="Quét mã VietQR chuyển khoản" subtitle={settlementExample.trip} backHref={tripId ? { pathname: "/trip/budget", params: { tripId } } : "/"} backLabel={tripId ? "Quay lại" : "Trang chủ"} presentation="payment" notice="Thanh toán minh họa">
       <View style={styles.total}>
-        <Text style={previewStyles.detail}>Tổng quyết toán mẫu</Text>
+        <Text style={previewStyles.detail}>Tổng quyết toán</Text>
         <Text style={styles.amount}>{exampleAmount(exampleTotal)}</Text>
       </View>
       {detection && <View style={detection === "expired" ? previewStyles.errorBanner : previewStyles.successBanner}>
@@ -57,6 +57,6 @@ export default function SettlementScreen() {
 const styles = StyleSheet.create({
   amount: { color: "#006259", fontSize: 38, fontWeight: "800", textAlign: "center" },
   total: { alignItems: "center", gap: 4, padding: 16, borderRadius: 22, backgroundColor: stitchColors.mint },
-  qrCard: { alignItems: "center" },
-  qr: { width: 196, height: 196 },
+  qrCard: { alignItems: "center", paddingVertical: 22, backgroundColor: "#f6f6ff" },
+  qr: { width: 228, height: 228, borderRadius: 18, backgroundColor: "white", padding: 10 },
 });

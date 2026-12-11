@@ -82,8 +82,8 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
             }}
           />
           <Field label="Họ và tên" value={form.name} error={errors.name} maxLength={120} onChangeText={(name) => setForm({ ...form, name })} />
-          <Field label="Địa chỉ email" value={form.email} error={errors.email} maxLength={254} autoCapitalize="none" keyboardType="email-address" onChangeText={(email) => setForm({ ...form, email })} />
-          <Field label="Mật khẩu mẫu" value={form.password} error={errors.password} maxLength={128} autoCapitalize="none" secureTextEntry onChangeText={(password) => setForm({ ...form, password })} />
+          <Field label="Địa chỉ Email" placeholder="ten@example.com" value={form.email} error={errors.email} maxLength={254} autoCapitalize="none" keyboardType="email-address" onChangeText={(email) => setForm({ ...form, email })} />
+          <Field label="Mật khẩu" placeholder="Tối thiểu 8 ký tự" value={form.password} error={errors.password} maxLength={128} autoCapitalize="none" secureTextEntry onChangeText={(password) => setForm({ ...form, password })} />
           <View style={local.strength}>
             <View style={local.strengthHeader}>
               <Text style={styles.detail}>Độ mạnh mật khẩu</Text>
@@ -98,7 +98,7 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
             <Text style={styles.detail}>Tôi đồng ý với Điều khoản và Chính sách bảo mật.</Text>
           </Pressable>
         </>}
-        {!sent && <PreviewButton label="Gửi mã minh họa" onPress={requestCode} />}
+        {!sent && <PreviewButton label={registration ? "Tạo tài khoản  →" : "Đăng nhập"} onPress={requestCode} />}
         {sent && <>
           <Text style={styles.text}>Mã thành công là {validCode}. Mã hết hạn là {expiredCode}. Mã khác được xem là sai.</Text>
           <Field label="Mã OTP minh họa" value={code} keyboardType="number-pad" maxLength={6} onChangeText={(value) => { setCode(value.replace(/\D/g, "")); setResult(undefined); }} />
@@ -116,7 +116,7 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
             <PreviewButton label="Apple · minh họa" secondary onPress={() => undefined} />
           </View>
         </>}
-        {registration && <Link href="/account/sign-in" replace style={styles.link}>{result === "verified" ? "Hoàn tất minh họa" : "Hủy và về đăng nhập"}</Link>}
+        {registration && <Link href="/account/sign-in" replace style={styles.link}>{result === "verified" ? "Hoàn tất minh họa" : "Đã có tài khoản?  Đăng nhập ngay  ›"}</Link>}
       </View>
       {testSignIn}
     </PreviewLayout>

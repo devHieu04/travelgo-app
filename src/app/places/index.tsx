@@ -6,6 +6,7 @@ import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { FavoriteAction } from "@/features/favorites/FavoriteAction";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
 import { catalog } from "@/features/favorites/samplePlaces";
+import type { Place } from "@/features/favorites/types";
 import { listDestinations, listPlaces, placeCategories, type CataloguePlace, type Destination } from "@/features/places/catalogueApi";
 import { PlaceCover } from "@/features/places/PlaceCover";
 import { PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
@@ -126,7 +127,7 @@ export default function PlacesScreen() {
           const saved = items?.some((item) => item.placeId === place.id) ?? false;
           return (
             <View key={place.id} style={local.card}>
-              <PlaceCover id={place.id} name={place.name} category={place.category} imageUrl={"imageUrl" in place ? (place as CataloguePlace).imageUrl : null}>
+              <PlaceCover id={place.id} name={place.name} category={place.category} imageUrl={"imageUrl" in place ? (place as CataloguePlace).imageUrl : null} rating={"rating" in place ? (place as Place & { rating?: number }).rating : undefined} estimatedPrice={"estimatedPrice" in place ? (place as Place & { estimatedPrice?: number }).estimatedPrice : undefined}>
               <FavoriteAction
                 name={`${place.name}, ${place.destination}`}
                 saved={saved}
@@ -142,6 +143,7 @@ export default function PlacesScreen() {
               <View style={local.cardBody}>
                 <Text accessibilityRole="header" style={local.placeName}>{place.name}</Text>
                 <Text style={styles.detail}>{"address" in place && typeof place.address === "string" ? place.address : place.destination}</Text>
+                {"reviewCount" in place && <Text style={styles.detail}>★ {String((place as Place & { rating?: number }).rating ?? "-")} ({String((place as Place & { reviewCount?: number }).reviewCount ?? 0)} đánh giá)</Text>}
                 <View style={styles.row}>
                   <Text style={styles.badge}>{catalog ? `Giờ mở cửa ${place.hours}` : place.hours}</Text>
                   {items !== null && <Text style={styles.detail}>{saved ? "Đã lưu" : "Chưa lưu"}</Text>}

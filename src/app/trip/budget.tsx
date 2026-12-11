@@ -36,30 +36,40 @@ export default function BudgetScreen() {
   const expenses = useTripData<Expense[]>(tripId, "/expenses");
   const settled = budget.data?.balances.some(({ settledPaid }) => settledPaid > 0);
   const fullySettled = settled && budget.data?.balances.every(({ balance }) => balance === 0);
+  const plannedTotal = budget.data?.budgetPerPerson !== null && budget.data?.budgetPerPerson !== undefined
+    ? budget.data.budgetPerPerson * (trip?.members.length ?? 0)
+    : null;
+  const spendRatio = plannedTotal ? Math.min(1, budget.data!.spentTotal / plannedTotal) : 0;
   const names = new Map(budget.data?.balances.map(({ memberId, displayName }) => [memberId, displayName]));
   const name = (id: string) => names.get(id) ?? "Thành viên";
 
-  return <PreviewLayout title="Ngân sách và chia tiền" subtitle={trip?.title ?? "Ngân sách theo chuyến đi"} backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Về chuyến đi" tab="budget" tripId={trip?.id}>
+  return <PreviewLayout title="Lịch trình" subtitle={trip?.title ?? "Khám phá Đà Nẵng 3N2Đ"} backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Quay lại" tab="budget" tripId={tripId}>
     <TripPageState authenticated={authenticated} tripId={tripId} loading={budget.loading || expenses.loading} error={budget.error ?? expenses.error} reload={() => void Promise.all([budget.reload(), expenses.reload()])} />
     {trip && <TripSectionTabs tripId={trip.id} active="budget" />}
     {!!saved && expenses.data?.some(({ id }) => id === saved) && <View style={styles.successBanner}><Text accessibilityRole="alert" style={styles.success}>Đã lưu khoản chi.</Text></View>}
     {!!saved && (budget.error || expenses.error) && <Text style={styles.detail}>Khoản chi đã được ghi. Chưa tải lại được đầy đủ sổ chi.</Text>}
     {budget.data && tripId && <>
       <View style={[styles.card, local.summary]}>
-        <Text accessibilityRole="header" style={styles.label}>Thực chi của cả chuyến</Text>
+        <Text accessibilityRole="header" style={styles.label}>Ngân sách tổng thể</Text>
         <Text style={styles.title}>{formatVnd(budget.data.spentTotal)}</Text>
+        {plannedTotal !== null && <>
+          <View style={local.progressTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(spendRatio * 100) }}>
+            <View style={[local.progress, { width: `${Math.round(spendRatio * 100)}%` }]} />
+          </View>
+          <Text style={styles.detail}>Đã chi thực tế ({Math.round(spendRatio * 100)}%) · Còn lại {formatVnd(Math.max(0, plannedTotal - budget.data.spentTotal))}</Text>
+        </>}
         <View style={local.metrics}>
           <View style={local.metric}><Text style={styles.detail}>Ngân sách mỗi người</Text><Text style={styles.label}>{budget.data.budgetPerPerson === null ? "Chưa đặt" : formatVnd(budget.data.budgetPerPerson)}</Text></View>
           <View style={local.metric}><Text style={styles.detail}>Dự trù mỗi người</Text><Text style={styles.label}>{budget.data.estimatedPerPerson === null ? "Chưa có" : formatVnd(budget.data.estimatedPerPerson)}</Text></View>
         </View>
         <View style={styles.row}>
-          {trip && trip.status !== "cancelled" && <Link href={{ pathname: "/trip/expense", params: { tripId } }} style={styles.link}>Thêm khoản chi</Link>}
-          <Link href={{ pathname: "/trip/estimate", params: { tripId } }} style={styles.link}>Dự trù kinh phí</Link>
+          {trip && trip.status !== "cancelled" && <Link href={{ pathname: "/trip/expense", params: { tripId } }} style={styles.link}>Thêm khoản chi / dự trù mới</Link>}
+          <Link href={{ pathname: "/trip/estimate", params: { tripId } }} style={styles.link}>Dự trù ngân sách</Link>
         </View>
       </View>
       <HolidayAdvisories tripId={tripId} />
       <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.label}>Số dư thành viên</Text>
+        <Text accessibilityRole="header" style={styles.label}>Quyết toán tạm tính (Chia 3)</Text>
         {settled && <View style={styles.successBanner}><Text style={styles.success}>{fullySettled ? "Đã quyết toán theo sổ chi." : "Đã ghi nhận các khoản trả trong sổ chi."}</Text></View>}
         {budget.data.balances.map((row) => <View key={row.memberId} style={local.ledgerRow}>
           <View style={styles.row}>
@@ -69,11 +79,11 @@ export default function BudgetScreen() {
           {row.settledPaid > 0 && <Text style={styles.detail}>Khoản trả đã ghi nhận · {formatVnd(row.settledPaid)}</Text>}
         </View>)}
         {suggestedTransfers(budget.data.balances).map((row) => <Text key={`${row.fromId}:${row.toId}`} style={styles.detail}>Gợi ý {row.from} trả {row.to} {formatVnd(row.amount)}</Text>)}
-        <Link href={{ pathname: "/trip/settlement", params: { tripId } }} style={styles.link}>Thanh toán minh họa</Link>
+        <Link href={{ pathname: "/trip/settlement", params: { tripId } }} style={styles.link}>Trả VietQR</Link>
       </View>
     </>}
     {expenses.data && <View style={styles.card}>
-      <Text accessibilityRole="header" style={styles.label}>Khoản chi và phần chia</Text>
+      <Text accessibilityRole="header" style={styles.label}>Chi phí thực tế đã thanh toán</Text>
       {expenses.data.length === 0 && <Text style={styles.text}>Chuyến chưa có khoản chi.</Text>}
       {expenses.data.map((expense) => <View key={expense.id} style={local.ledgerRow}>
         <View style={styles.row}>
@@ -94,4 +104,6 @@ const local = StyleSheet.create({
   ledgerRow: { backgroundColor: stitchColors.low, borderRadius: 15, padding: 12, gap: 5 },
   person: { flex: 1, color: stitchColors.ink, fontSize: 15, fontWeight: "700", minWidth: 90 },
   debt: { backgroundColor: stitchColors.amberSurface, color: stitchColors.amber },
+  progressTrack: { height: 9, borderRadius: 8, overflow: "hidden", backgroundColor: stitchColors.high },
+  progress: { height: 9, borderRadius: 8, backgroundColor: stitchColors.primary },
 });

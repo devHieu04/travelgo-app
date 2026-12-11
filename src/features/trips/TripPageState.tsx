@@ -5,7 +5,7 @@ import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { PreviewButton, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
 
 export function TripPageState({ authenticated, tripId, loading, error, reload }: { authenticated: boolean; tripId?: string; loading?: boolean; error?: string; reload?: () => void }) {
-  if (!authenticated) return <View style={styles.card}>
+  if (!authenticated && tripId !== "demo") return <View style={styles.card}>
     <Text style={styles.text}>Chuyến đi riêng tư cần phiên kiểm thử.</Text>
     {testSignInEnabled && <Link href="/account/sign-in" style={styles.link}>Mở đăng nhập</Link>}
   </View>;

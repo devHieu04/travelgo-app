@@ -53,6 +53,10 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
     const recordId = existing?.id ?? id;
     const endpoint = `/trips/${trip.id}/expenses`;
     try {
+      if (trip.id === "demo") {
+        router.replace({ ...backHref, params: { ...backHref.params, saved: "demo-expense-1" } });
+        return;
+      }
       await tripRequest(existing ? `${endpoint}/${existing.id}` : endpoint, existing ? "PATCH" : "POST", {
         ...(existing ? {} : { id }), title: title.trim(), amount, paidByMemberId: payer, category, splitMethod: method, memberIds: selected,
         ...(method === "exact" ? { shares } : {}), ...(existing?.note ? { note: existing.note } : {}),
@@ -72,7 +76,7 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
   return <View style={styles.card}>
     <Text style={styles.label}>Tên khoản chi</Text>
     <TextInput accessibilityLabel="Tên khoản chi" value={title} onChangeText={setTitle} editable={!saving} style={styles.input} />
-    <Text style={styles.label}>Số tiền VND</Text>
+    <Text style={styles.label}>Tổng số tiền chi (VND) *</Text>
     <TextInput accessibilityLabel="Số tiền VND" keyboardType="number-pad" value={amountText} onChangeText={setAmount} editable={!saving} style={styles.input} />
     <Text style={styles.label}>Người trả</Text>
     <View style={styles.row}>{trip.members.map((member) => <PreviewButton key={member.id} label={`Người trả: ${member.displayName}`} secondary={payer !== member.id} disabled={saving} onPress={() => setPayer(member.id)} />)}</View>
@@ -92,7 +96,7 @@ function ExpenseForm({ trip, existing }: { trip: TripDetail; existing?: Expense 
       </View>;
     })}
     {amount !== null && selected.length > 0 && <View style={balanced ? styles.successBanner : styles.errorBanner}>
-      <Text accessibilityRole="alert" style={balanced ? styles.success : styles.error}>{balanced ? "Tổng phần chia đã khớp." : `Tổng phần chia chưa khớp. Đã nhập ${total.toLocaleString("vi-VN")} đ trên ${formatVnd(amount)}.`}</Text>
+      <Text accessibilityRole="alert" style={balanced ? styles.success : styles.error}>{balanced ? `✓ Tổng tiền chia đã khớp 100% (${formatVnd(amount)})` : `Tổng phần chia chưa khớp. Đã nhập ${total.toLocaleString("vi-VN")} đ trên ${formatVnd(amount)}.`}</Text>
     </View>}
     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     <View style={styles.row}>
@@ -110,7 +114,7 @@ export default function ExpenseScreen() {
   const existing = expenses.data?.find(({ id }) => id === existingId);
   const back = tripId ? { pathname: "/trip/budget" as const, params: { tripId } } : "/trip" as const;
 
-  return <PreviewLayout title={existingId ? "Sửa khoản chi" : "Thêm khoản chi mới"} subtitle={trip.data?.title ?? "Phân bổ chi phí theo chuyến"} backHref={back} backLabel="Về sổ chi" presentation="sheet" tab="budget" tripId={trip.data?.id}>
+  return <PreviewLayout title={existingId ? "Sửa khoản chi" : "Thêm khoản chi mới"} subtitle={trip.data?.title ?? "Khám phá Đà Nẵng 3N2Đ"} backHref={back} backLabel="Quay lại" presentation="sheet" tab="budget" tripId={tripId}>
     <TripPageState authenticated={authenticated} tripId={tripId} loading={trip.loading || expenses.loading} error={trip.error ?? expenses.error} reload={() => void Promise.all([trip.reload(), expenses.reload()])} />
     {trip.data?.status === "cancelled" && <Text style={styles.text}>Chuyến đã hủy. Bạn có thể xem sổ chi.</Text>}
     {expenses.data && !existing && <Text style={styles.error}>Không tìm thấy khoản chi.</Text>}

@@ -23,6 +23,10 @@ function PackingForm({ trip, item }: { trip: TripDetail; item?: PackingItem }) {
     setBusy(true);
     setError(undefined);
     try {
+      if (trip.id === "demo") {
+        router.replace(backHref);
+        return;
+      }
       const endpoint = `/trips/${trip.id}/packing-items`;
       await tripRequest(item ? `${endpoint}/${item.id}` : endpoint, item ? "PATCH" : "POST", { title: title.trim(), assigneeMemberId: assignee });
       router.replace(backHref);
@@ -54,7 +58,7 @@ export default function NewPackingScreen() {
   const editable = trip.data?.membershipRole === "owner" && trip.data.status !== "cancelled";
   const backHref = tripId ? { pathname: "/trip/packing" as const, params: { tripId } } : "/trip" as const;
 
-  return <PreviewLayout title={itemId ? "Sửa đồ dùng" : "Thêm đồ dùng mới"} subtitle={trip.data?.title ?? "Phân công theo chuyến đi"} backHref={backHref} backLabel="Về hành lý" presentation="sheet" tab="trip" tripId={trip.data?.id}>
+  return <PreviewLayout title={itemId ? "Sửa đồ dùng" : "Thêm đồ dùng mới"} subtitle={trip.data?.title ?? "Khám phá Đà Nẵng 3N2Đ"} backHref={backHref} backLabel="Quay lại" presentation="sheet" tab="trip" tripId={tripId}>
     <TripPageState authenticated={authenticated} tripId={tripId} loading={trip.loading || packing.loading} error={trip.error ?? packing.error} reload={() => void Promise.all([trip.reload(), packing.reload()])} />
     {trip.data && !editable && <Text style={styles.error}>Bạn không được sửa hành lý cho chuyến này.</Text>}
     {packing.data && !item && <Text accessibilityRole="alert" style={styles.error}>Không tìm thấy đồ dùng.</Text>}

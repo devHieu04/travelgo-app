@@ -11,8 +11,8 @@ import { ItemFeedback } from "@/features/trips/ItemFeedback";
 import { TripList } from "@/features/trips/TripList";
 import { TripSources } from "@/features/trips/TripSources";
 import { TripSectionTabs } from "@/features/trips/TripSectionTabs";
-import { useTripData } from "@/features/trips/useTripData";
-import type { ItineraryItem, TripDetail, TripInvite } from "@/features/trips/tripTypes";
+import { demoTrip, useTripData } from "@/features/trips/useTripData";
+import { formatVnd, type ItineraryItem, type TripDetail, type TripInvite } from "@/features/trips/tripTypes";
 
 export default function TripScreen() {
   const router = useRouter();
@@ -20,6 +20,7 @@ export default function TripScreen() {
   const tripId = typeof params.tripId === "string" ? params.tripId : undefined;
   const received = typeof params.invite === "string" ? params.invite : undefined;
   const placeId = typeof params.placeId === "string" ? params.placeId : undefined;
+  const demoMode = tripId === "demo";
   const { authenticated, tripRequest, pendingInvite, setPendingInvite } = useTestSession();
   const [state, setState] = useState<{ source: typeof tripRequest; id: string; trip?: TripDetail; error?: string }>();
   const [issued, setIssued] = useState<{ source: typeof tripRequest; tripId: string; invite: TripInvite }>();
@@ -53,7 +54,7 @@ export default function TripScreen() {
   }, [loadTrip]));
 
   const current = state?.source === tripRequest && state.id === tripId ? state : undefined;
-  const trip = current?.trip;
+  const trip = demoMode ? demoTrip : current?.trip;
   const activeDay = trip && day > trip.daysCount ? 1 : day;
   const currentInvite = issued?.source === tripRequest && issued.tripId === tripId ? issued.invite : undefined;
   const inviteUrl = currentInvite ? Linking.createURL("/trip", { queryParams: { invite: currentInvite.token } }) : undefined;
@@ -82,7 +83,7 @@ export default function TripScreen() {
   }
 
   return <PreviewLayout title={trip ? "Lịch trình" : "Chuyến đi"} subtitle="Chuyến đi và lời mời của bạn"
-    backHref="/account" backLabel="Trang cá nhân" notice={authenticated ? "Tài khoản thử nghiệm" : "Chế độ khách"} tripId={trip?.id} tab="trip"
+    backHref="/account" backLabel="Trang cá nhân" notice={authenticated ? "Tài khoản thử nghiệm" : "Chế độ khách"} tripId={tripId} tab="trip"
     hero={trip && <View style={local.hero}>
       <Text style={local.heroCaption}>{trip.startDate ?? "Chưa chốt ngày đi"}</Text>
       <Text accessibilityRole="header" style={local.heroTitle}>{trip.title}</Text>
@@ -90,11 +91,11 @@ export default function TripScreen() {
     </View>}>
     {trip && <TripSectionTabs tripId={trip.id} active="itinerary" />}
     {notice && <View style={styles.successBanner}><Text accessibilityRole="alert" style={styles.success}>{notice}</Text></View>}
-    {!authenticated && <View style={styles.card}>
+    {!authenticated && !demoMode && <View style={styles.card}>
       <Text style={styles.text}>{testSignInEnabled ? "Đăng nhập bằng tài khoản thử nghiệm để mở chuyến đi." : "Chuyến đi riêng tư cần phiên kiểm thử."}</Text>
       {testSignInEnabled && <Link href={{ pathname: "/account/sign-in", params: placeId ? { placeId } : {} }} style={styles.link}>Mở đăng nhập</Link>}
     </View>}
-    {authenticated && pendingInvite && <View style={styles.card}>
+    {(authenticated || demoMode) && pendingInvite && <View style={styles.card}>
       <Text style={styles.label}>Lời mời tham gia chuyến</Text>
       <PreviewButton label="Chấp nhận lời mời" disabled={busy} onPress={() => void act(async () => {
         const result = await tripRequest<{ tripId: string }>("/invites/accept", "POST", { token: pendingInvite });
@@ -105,7 +106,7 @@ export default function TripScreen() {
       <PreviewButton label="Hủy lời mời đang mở" secondary disabled={busy} onPress={() => { setPendingInvite(null); setActionError(undefined); }} />
     </View>}
     {authenticated && !tripId && !pendingInvite && <TripList placeId={placeId} />}
-    {authenticated && tripId && !current && <Text style={styles.text}>Đang tải chuyến đi…</Text>}
+    {!demoMode && authenticated && tripId && !current && <Text style={styles.text}>Đang tải chuyến đi…</Text>}
     {current?.error && <View style={styles.card}>
       <Text accessibilityRole="alert" style={styles.error}>{current.error}</Text>
       <PreviewButton label="Thử tải lại chuyến" secondary onPress={() => void loadTrip(() => true)} />
@@ -163,13 +164,52 @@ export default function TripScreen() {
       })} />
     </View>}
     {trip && <TripSources key={trip.id} trip={trip} empty={itinerary.data?.length === 0} onApplied={itinerary.reload} />}
+    {trip && demoMode && <>
+      <View style={local.sectionHeader}>
+        <Text accessibilityRole="header" style={local.sectionTitle}>Bình luận chuyến đi</Text>
+        <Text style={styles.badge}>2 trao đổi</Text>
+      </View>
+      <View style={local.commentCard}>
+        <Text style={styles.label}>Nguyễn An</Text>
+        <Text style={styles.text}>Mình đã book homestay gần biển Mỹ Khê rồi nhé. Bãi đồ bộ 3 phút là tới cát mịn luôn!</Text>
+        <Text style={styles.detail}>09:15</Text>
+      </View>
+      <View style={local.commentCard}>
+        <Text style={styles.label}>Lê Bảo</Text>
+        <Text style={styles.text}>Tuyệt vời An ơi! Tối ngày 1 nhớ ghé Năm Đảnh sớm nhé.</Text>
+        <Text style={styles.detail}>10:45</Text>
+      </View>
+      <View style={local.demoSection}>
+        <View style={local.sectionHeader}>
+          <Text accessibilityRole="header" style={local.sectionTitle}>Ngân sách chuyến đi</Text>
+          <Text style={styles.badge}>37%</Text>
+        </View>
+        <Text style={styles.detail}>Tổng ngân sách</Text>
+        <Text style={styles.title}>{formatVnd(5000000)}</Text>
+        <Text style={styles.detail}>Đã chi tiêu · {formatVnd(600000)}</Text>
+        <PreviewButton label="Thêm khoản chi tiêu mới" onPress={() => router.push({ pathname: "/trip/expense", params: { tripId: "demo" } })} />
+      </View>
+      <View style={local.demoSection}>
+        <View style={local.sectionHeader}>
+          <Text accessibilityRole="header" style={local.sectionTitle}>Tiến độ chuẩn bị</Text>
+          <Text style={styles.badge}>1/3 Đã chuẩn bị</Text>
+        </View>
+        <Text style={styles.detail}>Đồ dùng cá nhân &amp; Y tế</Text>
+        <Text style={styles.text}>Kem chống nắng SPF 50+ · Đã xong</Text>
+        <PreviewButton label="Thêm đồ dùng mới vào hành lý" secondary onPress={() => router.push({ pathname: "/trip/packing/new", params: { tripId: "demo" } })} />
+      </View>
+    </>}
     {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
   </PreviewLayout>;
 }
 
 const local = StyleSheet.create({
-  hero: { backgroundColor: stitchColors.primaryDark, borderRadius: 24, padding: 22, gap: 8 },
-  heroTitle: { color: stitchColors.card, fontSize: 27, fontWeight: "800" },
+  hero: { backgroundColor: stitchColors.primaryDark, borderRadius: 28, padding: 24, gap: 10, minHeight: 190, justifyContent: "flex-end", shadowColor: stitchColors.primaryDark, shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 3 },
+  heroTitle: { color: stitchColors.card, fontSize: 30, lineHeight: 35, fontWeight: "800", letterSpacing: -0.5 },
   heroCaption: { color: stitchColors.mint, fontSize: 13, lineHeight: 19, fontWeight: "700" },
   timelineItem: { borderLeftColor: stitchColors.primary, borderLeftWidth: 3, padding: 12, borderRadius: 14, backgroundColor: stitchColors.low, gap: 7 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  sectionTitle: { color: stitchColors.ink, fontSize: 20, fontWeight: "800", letterSpacing: -0.3 },
+  commentCard: { padding: 16, borderRadius: 24, backgroundColor: stitchColors.card, gap: 6, shadowColor: "#182044", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  demoSection: { padding: 18, borderRadius: 26, backgroundColor: stitchColors.card, gap: 10, shadowColor: "#182044", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
 });

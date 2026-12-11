@@ -31,6 +31,10 @@ export default function EstimateScreen() {
     setError(undefined);
     setNotice(undefined);
     try {
+      if (tripId === "demo") {
+        setNotice("Đã lưu dự trù theo người.");
+        return;
+      }
       await tripRequest(`/trips/${tripId}/itinerary/${item.id}`, "PATCH", { estCostPerPerson: value });
       setDraft(undefined);
       setNotice("Đã lưu dự trù theo người.");
@@ -40,7 +44,7 @@ export default function EstimateScreen() {
     } finally { setBusy(false); }
   }
 
-  return <PreviewLayout title="Dự trù kinh phí" subtitle={item?.title ?? trip?.title ?? "Dự trù theo hoạt động"} backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Về chuyến đi" tab="budget" tripId={trip?.id}>
+  return <PreviewLayout title="Dự trù kinh phí" subtitle={item?.title ?? trip?.title ?? "Dự trù theo hoạt động"} backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Về chuyến đi" tab="budget" tripId={tripId}>
     <TripPageState authenticated={authenticated} tripId={tripId} loading={itinerary.loading} error={itinerary.error} reload={() => void itinerary.reload()} />
     {budget.data && <View style={styles.successBanner}>
       <Text accessibilityRole="header" style={styles.label}>Tổng dự trù theo người</Text>

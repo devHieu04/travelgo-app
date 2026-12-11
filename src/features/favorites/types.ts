@@ -4,6 +4,11 @@ export type Place = {
   destination: string;
   category: string;
   hours: string;
+  address?: string | null;
+  description?: string | null;
+  estimatedPrice?: number;
+  rating?: number;
+  reviewCount?: number;
 };
 
 export type Favorite = {

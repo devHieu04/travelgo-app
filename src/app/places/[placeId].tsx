@@ -47,10 +47,15 @@ export default function PlaceDetails() {
       {place === null && <Text style={styles.text}>Không còn địa điểm này trong danh mục.</Text>}
       {place && <>
         <Text accessibilityRole="header" style={styles.title}>{place.name}</Text>
-        <Text style={styles.detail}>{realPlace?.address ?? place.destination}</Text>
+        <Text style={styles.detail}>{realPlace?.address ?? place.address ?? place.destination}</Text>
         <View style={styles.row}>
           <Text style={styles.badge}>{catalog ? `Giờ mở cửa ${place.hours}` : place.hours}</Text>
+          {place.rating !== undefined && <Text style={styles.detail}>★ {place.rating} ({place.reviewCount ?? 0} đánh giá)</Text>}
           {items !== null && <Text style={styles.detail}>{saved ? "Đã lưu" : "Chưa lưu"}</Text>}
+        </View>
+        <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.label}>Giới thiệu &amp; Trải nghiệm</Text>
+          <Text style={styles.text}>{place.description ?? "Thông tin trải nghiệm đang được cập nhật."}</Text>
         </View>
         {realPlace && realPlace.latitude !== null && realPlace.longitude !== null && <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.label}>Tọa độ GPS</Text>
@@ -69,7 +74,7 @@ export default function PlaceDetails() {
         </View>}
         <View style={styles.row}>
           <Link href="/places" style={styles.link}>Đóng</Link>
-          {realPlace && testSignInEnabled && <Link href={{ pathname: "/trip", params: { placeId } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])}>Thêm vào lịch trình</Link>}
+          {place && (catalog || testSignInEnabled) && <Link href={catalog ? { pathname: "/trip", params: { tripId: "demo", placeId } } : { pathname: "/trip", params: { placeId } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])}>Thêm vào lịch trình</Link>}
         </View>
         {message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
       </>}
