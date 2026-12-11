@@ -37,7 +37,12 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
   const authParams = { ...params, ...(fromHome && { authFrom: "home" }) };
   const signIn = { pathname: "/account/sign-in" as const, params: authParams };
   const signUp = { pathname: "/account/sign-up" as const, params: authParams };
-  const returnToTrip = params.next === "trip" && destination;
+  const tripReturnLabel = params.next === "budget" ? "Về sổ chi" : params.next === "trip" ? "Về chuyến đi" : undefined;
+  const back = tripReturnLabel && destination
+    ? { href: destination, label: tripReturnLabel }
+    : fromHome || pendingInvite
+      ? { href: "/" as const, label: "Về Tổng quan" }
+      : { href: "/account" as const, label: "Về trang cá nhân" };
   const [form, setForm] = useState<Form>(blankForm);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sent, setSent] = useState(false);
@@ -65,8 +70,8 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
     <PreviewLayout
       title={registration ? "Đăng ký TravelGo" : "Đăng nhập TravelGo"}
       subtitle={registration ? "Bắt đầu hành trình phiêu lưu mới cùng chúng tôi" : "Khám phá thế giới theo cách của bạn"}
-      backHref={registration ? signIn : returnToTrip || (fromHome || pendingInvite ? "/" : "/account")}
-      backLabel={registration ? "Về đăng nhập" : returnToTrip ? "Về chuyến đi" : fromHome || pendingInvite ? "Về Tổng quan" : "Về trang cá nhân"}
+      backHref={registration ? signIn : back.href}
+      backLabel={registration ? "Về đăng nhập" : back.label}
       dismissBack={!registration}
       onBack={!registration && pendingInvite ? () => setPendingInvite(null) : undefined}
       presentation="auth"

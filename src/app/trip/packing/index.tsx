@@ -13,6 +13,11 @@ import { useTripData } from "@/features/trips/useTripData";
 
 const filters = [{ id: "all", name: "Tất cả" }, { id: "pending", name: "Chưa chuẩn bị" }, { id: "packed", name: "Đã chuẩn bị" }] as const;
 
+function canTogglePacking(trip: TripDetail | undefined, item: PackingItem) {
+  return !!trip && trip.status !== "cancelled" && (trip.membershipRole === "owner" ||
+    (item.assigneeMemberId !== null && item.assigneeMemberId === trip.currentMemberId));
+}
+
 export default function PackingScreen() {
   const { tripId } = useLocalSearchParams<{ tripId?: string }>();
   const { authenticated, tripRequest } = useTestSession();
@@ -30,7 +35,7 @@ export default function PackingScreen() {
   const percent = total ? Math.round(packed * 100 / total) : 0;
 
   async function toggle(item: PackingItem) {
-    if (!tripId || busy) return;
+    if (!tripId || busy || !canTogglePacking(trip, item)) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -69,7 +74,7 @@ export default function PackingScreen() {
       <View style={local.itemHeader}><Text style={[styles.label, item.isPacked && local.itemTitleDone]}>{item.title}</Text><Text style={item.isPacked ? styles.badge : local.pendingBadge}>{item.isPacked ? "Đã xong" : "Cần chuẩn bị"}</Text></View>
       <Text style={styles.detail}>{trip?.members.find(({ id }) => id === item.assigneeMemberId)?.displayName ?? "Chưa phân công"}</Text>
       <View style={styles.row}><Text style={item.isPacked ? styles.badge : styles.detail}>{item.isPacked ? "Đã chuẩn bị" : "Chưa chuẩn bị"}</Text></View>
-      {trip && trip.status !== "cancelled" && (trip.membershipRole === "owner" || item.assigneeMemberId !== null) && <PreviewButton label={item.isPacked ? `Bỏ đánh dấu ${item.title}` : `Đánh dấu ${item.title}`} secondary disabled={busy} onPress={() => void toggle(item)} />}
+      {canTogglePacking(trip, item) && <PreviewButton label={item.isPacked ? `Bỏ đánh dấu ${item.title}` : `Đánh dấu ${item.title}`} secondary disabled={busy} onPress={() => void toggle(item)} />}
       {trip?.membershipRole === "owner" && trip.status !== "cancelled" && <InternalLink href={{ pathname: "/trip/packing/new", params: { tripId: trip.id, itemId: item.id } }} style={styles.link}>Sửa hoặc phân công lại</InternalLink>}
     </View>)}
     {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}

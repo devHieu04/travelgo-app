@@ -55,7 +55,7 @@
 | Thao tác | Đầu vào và kết quả đề xuất |
 | --- | --- |
 | `GET /trips` | 200 danh sách chuyến mà người gọi đang là thành viên. Mỗi mục gồm `id`, `title`, `startDate`, `daysCount`, `destinationId`, `budgetPerPerson`, `status` và `membershipRole`. |
-| `GET /trips/:tripId` | 200 dữ liệu chuyến tương tự danh sách, thêm `members` gồm `id`, `displayName`, `role` và `joined`. Thành viên đang hoạt động được xem, không trả UUID tài khoản hoặc thông tin liên hệ của người khác. |
+| `GET /trips/:tripId` | 200 dữ liệu chuyến tương tự danh sách, thêm `members` gồm `id`, `displayName`, `role` và `joined`, cùng `currentMemberId` là UUID dòng thành viên của chính người gọi trong chuyến. Thành viên đang hoạt động được xem, không trả UUID tài khoản hoặc thông tin liên hệ của người khác. |
 | `POST /trips/:tripId/invites` | Chủ chuyến gửi `{targetMemberId?}` và nhận `201 {id,token,expiresAt}`. Link chung dùng nhiều lần trong 24 giờ. Link đích chỉ để nhận dòng thành viên thêm sẵn thuộc chuyến. |
 | `DELETE /trips/:tripId/invites/:inviteId` | Chủ chuyến thu hồi bằng `revokedAt`, trả 204 cho link thuộc đúng chuyến, kể cả khi đã thu hồi. |
 | `POST /invites/accept` | Người có phiên gửi `{token}` và nhận `200 {tripId,memberId}`. Gia nhập hợp lệ xử lý trong một giao dịch. Link chung thêm thành viên mới nếu cần. Link đích gắn tài khoản vào dòng thành viên đã được chọn, giữ ID và lịch sử liên quan. |
@@ -63,6 +63,7 @@
 - Dùng 400 cho payload hoặc ID sai, 401 cho phiên thiếu/vô hiệu, 403 cho thao tác ngoài vai trò hoặc thành viên đã bị loại, 404 khi không thấy tài nguyên được phép hoặc không thấy link, 409 khi link đích đã gắn tài khoản khác hay thành viên đã có dòng khác, 410 khi link hết hạn/thu hồi. Mở lại cùng link hợp lệ bằng cùng tài khoản trả cùng kết quả. Chuyến đã hủy không nhận thành viên mới.
 - Lưu bản băm token trong `trip_invites.token`. Token gửi đi mang mã ngẫu nhiên và đích nếu có, cùng nằm trong bản băm được đối chiếu. Cách này tái sử dụng bảng hiện có. Điểm vào link dùng FE-05 với tham số lời mời, tạm giữ trong bộ nhớ khi chuyển qua FE-01 và kiểm tra lại tại server trước khi gia nhập. Không mở màn riêng ngoài danh mục.
 - Người dùng duyệt hợp đồng và đường ghi này trong phiên triển khai. Dùng dữ liệu hư cấu trên PostgreSQL kiểm thử riêng. Giữ GET `/`, schema và dữ liệu phát hành. Triển khai endpoint trước phần điều hướng. Quay lui bằng tắt route/điểm vào mới, thu hồi link tạo trong đợt kiểm thử và giữ các dòng thành viên đã ghi để bảo toàn tham chiếu.
+- Người dùng duyệt bổ sung `currentMemberId` ngày 2026-12-11 để FE-11 đối chiếu `assigneeMemberId` theo UUID. Thay đổi chỉ bổ sung trường vào phản hồi 200 của chi tiết chuyến, giữ đầu vào, mã lỗi, quyền và schema. Cập nhật backend trước app. App cũ bỏ qua trường mới. Khi app mới đọc từ backend cũ, thành viên thường vẫn xem được nhưng nút đánh dấu chỉ hiện khi xác định được người được giao. Khi quay lui, có thể bỏ trường bổ sung mà không cần phục hồi dữ liệu.
 
 ## Hợp đồng Lịch trình cơ sở, Hành lý và Sổ chi đã duyệt
 

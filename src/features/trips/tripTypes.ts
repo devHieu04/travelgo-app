@@ -10,7 +10,7 @@ export type TripSummary = {
 };
 
 export type TripMember = { id: string; displayName: string; role: "owner" | "member"; joined: boolean };
-export type TripDetail = TripSummary & { members: TripMember[] };
+export type TripDetail = TripSummary & { currentMemberId?: string; members: TripMember[] };
 export type TripInvite = { id: string; token: string; expiresAt: string };
 
 export type ItineraryItem = {
