@@ -1,6 +1,6 @@
 import { Link } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
 import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "./PreviewLayout";
 
@@ -11,6 +11,11 @@ type FieldErrors = Partial<Record<keyof Form, string>>;
 type Result = "wrong" | "expired" | "verified";
 
 const blankForm = { name: "", email: "", password: "" };
+
+function passwordStrength(value: string) {
+  const score = [value.length >= 8, /[A-Z]/.test(value), /\d/.test(value), /[^a-zA-Z0-9\s]/.test(value)].filter(Boolean).length;
+  return score >= 4 ? "Mạnh" : score >= 2 ? "Trung bình" : "Yếu";
+}
 
 function checkFields(form: Form): FieldErrors {
   const errors: FieldErrors = {};
@@ -38,6 +43,7 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [result, setResult] = useState<Result>();
+  const [consent, setConsent] = useState(false);
 
   function requestCode() {
     if (registration && !sent) {
@@ -72,11 +78,25 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
             onPress={() => {
               setForm({ name: "Khách Minh Họa", email: "khach@example.test", password: "Travelgo#123" });
               setErrors({});
+              setConsent(true);
             }}
           />
           <Field label="Họ và tên" value={form.name} error={errors.name} maxLength={120} onChangeText={(name) => setForm({ ...form, name })} />
           <Field label="Địa chỉ email" value={form.email} error={errors.email} maxLength={254} autoCapitalize="none" keyboardType="email-address" onChangeText={(email) => setForm({ ...form, email })} />
           <Field label="Mật khẩu mẫu" value={form.password} error={errors.password} maxLength={128} autoCapitalize="none" secureTextEntry onChangeText={(password) => setForm({ ...form, password })} />
+          <View style={local.strength}>
+            <View style={local.strengthHeader}>
+              <Text style={styles.detail}>Độ mạnh mật khẩu</Text>
+              <Text style={local.strengthValue}>{passwordStrength(form.password)}</Text>
+            </View>
+            <View style={local.strengthBars}>
+              {[0, 1, 2, 3].map((bar) => <View key={bar} style={[local.strengthBar, form.password.length >= (bar + 1) * 3 && local.strengthBarActive]} />)}
+            </View>
+          </View>
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: consent }} onPress={() => setConsent(!consent)} style={local.consent}>
+            <Text style={[local.checkbox, consent && local.checkboxChecked]}>{consent ? "✓" : ""}</Text>
+            <Text style={styles.detail}>Tôi đồng ý với Điều khoản và Chính sách bảo mật.</Text>
+          </Pressable>
         </>}
         {!sent && <PreviewButton label="Gửi mã minh họa" onPress={requestCode} />}
         {sent && <>
@@ -89,6 +109,13 @@ export function OtpPreview({ registration = false, testSignIn }: { registration?
           {result === "verified" && <Text accessibilityRole="alert" style={styles.success}>Xác minh minh họa thành công. Không có tài khoản hay phiên đăng nhập được tạo.</Text>}
         </>}
         <Text style={styles.detail}>Chỉ dùng dữ liệu mẫu. Luồng này không gửi SMS.</Text>
+        {!sent && registration && <>
+          <Text style={local.or}>Hoặc tiếp tục với</Text>
+          <View style={local.socialRow}>
+            <PreviewButton label="Google · minh họa" secondary onPress={() => undefined} />
+            <PreviewButton label="Apple · minh họa" secondary onPress={() => undefined} />
+          </View>
+        </>}
         {registration && <Link href="/account/sign-in" replace style={styles.link}>{result === "verified" ? "Hoàn tất minh họa" : "Hủy và về đăng nhập"}</Link>}
       </View>
       {testSignIn}
@@ -100,4 +127,15 @@ const local = StyleSheet.create({
   tabs: { flexDirection: "row", backgroundColor: stitchColors.high, borderRadius: 26, padding: 4, gap: 4 },
   tab: { flex: 1, minHeight: 44, textAlign: "center", paddingVertical: 12, paddingHorizontal: 6, borderRadius: 22, overflow: "hidden", color: stitchColors.ink, fontSize: 14, fontWeight: "800" },
   active: { color: stitchColors.card, backgroundColor: stitchColors.primary },
+  strength: { gap: 8, marginTop: -4 },
+  strengthHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  strengthValue: { color: stitchColors.primary, fontSize: 12, fontWeight: "800" },
+  strengthBars: { flexDirection: "row", gap: 5 },
+  strengthBar: { flex: 1, height: 5, borderRadius: 4, backgroundColor: stitchColors.high },
+  strengthBarActive: { backgroundColor: stitchColors.primary },
+  consent: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 4 },
+  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: stitchColors.muted, color: stitchColors.card, textAlign: "center", lineHeight: 20 },
+  checkboxChecked: { backgroundColor: stitchColors.primary, borderColor: stitchColors.primary },
+  or: { color: stitchColors.muted, fontSize: 12, fontWeight: "700", textAlign: "center", marginTop: 4 },
+  socialRow: { flexDirection: "row", gap: 8 },
 });
