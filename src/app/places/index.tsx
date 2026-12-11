@@ -168,8 +168,8 @@ const local = StyleSheet.create({
   selected: { backgroundColor: stitchColors.primary, borderColor: stitchColors.primary },
   selectedText: { color: stitchColors.card },
   tools: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" },
-  card: { overflow: "hidden", borderRadius: 22, backgroundColor: stitchColors.card, borderWidth: 1, borderColor: stitchColors.outline },
-  cardBody: { gap: 8, padding: 14 },
-  placeName: { color: stitchColors.ink, fontSize: 20, fontWeight: "800" },
+  card: { overflow: "hidden", borderRadius: 24, backgroundColor: stitchColors.card, borderWidth: 1, borderColor: "#e9eafa", shadowColor: "#1b2340", shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
+  cardBody: { gap: 10, padding: 16 },
+  placeName: { color: stitchColors.ink, fontSize: 21, fontWeight: "800", letterSpacing: -0.3 },
   action: { color: stitchColors.card, backgroundColor: stitchColors.primary, borderRadius: 24, overflow: "hidden", minHeight: 44, paddingVertical: 12, paddingHorizontal: 15, fontWeight: "700" },
 });
