@@ -12,8 +12,8 @@ type PageProps = PropsWithChildren<{
   onBack?: () => void;
   notice?: string;
   presentation?: "auth" | "sheet" | "payment" | "bottomSheet";
-  tab?: StitchTab;
-  tripId?: string;
+  /** Màn gốc của một tab: không có nút quay lại. */
+  root?: boolean;
   hero?: ReactNode;
 }>;
 
@@ -23,57 +23,62 @@ export const stitchColors = {
   errorSurface: "#ffdad6", amber: "#653e00", amberSurface: "#ffddb8",
 };
 
-type StitchTab = "home" | "trip" | "budget" | "places" | "favorites" | "account";
+type TabRoute = "index" | "trips" | "places" | "favorites" | "account";
+const tabMeta: Record<TabRoute, { title: string; icon: string }> = {
+  index: { title: "Tổng quan", icon: "⌂" },
+  trips: { title: "Chuyến đi", icon: "▦" },
+  places: { title: "Địa điểm", icon: "⌖" },
+  favorites: { title: "Yêu thích", icon: "♡" },
+  account: { title: "Tài khoản", icon: "◉" },
+};
 
-export function StitchTabs({ active, tripId }: { active: StitchTab; tripId?: string }) {
-  const trips: Href = tripId ? { pathname: "/trip", params: { tripId } } : "/trip";
-  const budget: Href = tripId ? { pathname: "/trip/budget", params: { tripId } } : "/trip/budget";
-  const tabs: { id: StitchTab; title: string; icon: string; href: Href }[] = [
-    { id: "home", title: "Tổng quan", icon: "⌂", href: "/" },
-    { id: "trip", title: "Lịch trình", icon: "▦", href: trips },
-    { id: "budget", title: "Chi phí", icon: "▤", href: budget },
-    { id: "places", title: "Địa điểm", icon: "⌖", href: "/places" },
-    { id: "favorites", title: "Yêu thích", icon: "♡", href: "/favorites" },
-    { id: "account", title: "Tài khoản", icon: "◉", href: "/account" },
-  ];
-  return <View style={previewStyles.tabBar} accessibilityRole="navigation">
+/** Thanh tab dưới theo Stitch, dùng làm `tabBar` của <Tabs> trong (tabs)/_layout. */
+export function StitchTabBar({ state, navigateToTab }: { state: { index: number; routes: { key: string; name: string }[] }; navigateToTab: (routeKey: string) => void }) {
+  return <SafeAreaView edges={["bottom"]} style={previewStyles.tabBar} accessibilityRole="tablist">
     <View style={previewStyles.tabRow}>
-      {tabs.map(({ id, title, icon, href }) => <Pressable
-        key={id}
-        accessibilityRole="link"
-        accessibilityLabel={title}
-        accessibilityState={{ selected: active === id }}
-        onPress={() => router.replace(href)}
-        style={StyleSheet.flatten([previewStyles.tab, active === id && previewStyles.selectedTab])}
-      >
-        <Text aria-hidden style={previewStyles.tabIcon}>{icon}</Text>
-        <Text numberOfLines={2} style={[previewStyles.tabText, active === id && previewStyles.selectedTabText]}>{title}</Text>
-      </Pressable>)}
+      {state.routes.map((route, index) => {
+        const meta = tabMeta[route.name as TabRoute];
+        if (!meta) return null;
+        const selected = state.index === index;
+        return <Pressable
+          key={route.key}
+          accessibilityRole="tab"
+          accessibilityLabel={meta.title}
+          accessibilityState={{ selected }}
+          onPress={() => { if (!selected) navigateToTab(route.key); }}
+          style={StyleSheet.flatten([previewStyles.tab, selected && previewStyles.selectedTab])}
+        >
+          <Text aria-hidden style={previewStyles.tabIcon}>{meta.icon}</Text>
+          <Text numberOfLines={2} style={[previewStyles.tabText, selected && previewStyles.selectedTabText]}>{meta.title}</Text>
+        </Pressable>;
+      })}
     </View>
-  </View>;
+  </SafeAreaView>;
 }
 
-export function PreviewLayout({ title, subtitle, backHref, backLabel, dismissBack, onBack, notice, presentation, tab, tripId, hero, children }: PageProps) {
+export function PreviewLayout({ title, subtitle, backHref, backLabel, dismissBack, onBack, notice, presentation, root, hero, children }: PageProps) {
   const bottomSheet = presentation === "bottomSheet";
   const goBack = () => {
     onBack?.();
     if (dismissBack) router.dismissTo(backHref);
+    // Quay lại màn trước trong lịch sử; mở thẳng (deep link) thì về backHref.
+    else if (router.canGoBack()) router.back();
     else router.replace(backHref);
   };
   return (
     <SafeAreaView style={previewStyles.screen}>
       <View style={previewStyles.topBar}>
         <View style={previewStyles.header}>
-          <Pressable
+          {root ? <View style={previewStyles.back} /> : <Pressable
             accessibilityRole="button"
             accessibilityLabel={backLabel}
             onPress={goBack}
             style={previewStyles.back}
           >
             <Text style={previewStyles.backGlyph}>‹</Text>
-          </Pressable>
+          </Pressable>}
           <Text accessibilityRole="header" numberOfLines={2} style={previewStyles.headerTitle}>{title}</Text>
-          <Pressable accessibilityRole="link" accessibilityLabel="Tài khoản" onPress={() => router.replace("/account")}>
+          <Pressable accessibilityRole="link" accessibilityLabel="Tài khoản" onPress={() => router.navigate("/account")}>
             <Text style={previewStyles.accountMark}>●</Text>
           </Pressable>
         </View>
@@ -98,7 +103,6 @@ export function PreviewLayout({ title, subtitle, backHref, backLabel, dismissBac
           {children}
         </View>
       </ScrollView>
-      {tab && <StitchTabs active={tab} tripId={tripId} />}
     </SafeAreaView>
   );
 }

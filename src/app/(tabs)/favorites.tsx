@@ -10,7 +10,7 @@ export default function FavoritesScreen() {
   const [message, setMessage] = useState<string | null>(null);
 
   return (
-    <PreviewLayout title="Yêu thích" subtitle="Địa điểm bạn đã lưu" backHref="/places" backLabel="Về Địa điểm" tab="favorites">
+    <PreviewLayout title="Yêu thích" subtitle="Địa điểm bạn đã lưu" backHref="/places" backLabel="Về Địa điểm" root>
         {message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
         {readError && (
           <View>

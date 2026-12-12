@@ -70,7 +70,7 @@ export default function PlacesScreen() {
   const destinationName = filters.find(({ id }) => id === destination)?.name ?? "Tất cả điểm đến";
 
   return (
-    <PreviewLayout title="Địa điểm" subtitle="Khám phá điểm đến" backHref="/" backLabel="Trang chủ" tab="places" hero={
+    <PreviewLayout title="Địa điểm" subtitle="Khám phá điểm đến" backHref="/" backLabel="Trang chủ" root hero={
       <View style={local.destination}>
         <View style={local.grow}><Text style={styles.detail}>Điểm đến khám phá</Text><Text style={styles.label}>{destinationName}</Text></View>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: selectingDestination }} onPress={() => setSelectingDestination(!selectingDestination)} style={local.chip}>

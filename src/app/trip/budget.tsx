@@ -120,14 +120,14 @@ export default function BudgetScreen() {
   const paidBy = new Map<string, number>();
   for (const expense of expenses.data ?? []) paidBy.set(expense.paidByMemberId, (paidBy.get(expense.paidByMemberId) ?? 0) + expense.amount);
 
-  return <PreviewLayout title="Ngân sách và chia tiền" subtitle="Theo dõi ngân sách và chi phí của chuyến đi" backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Quay lại" tab="budget" tripId={tripId}
+  return <PreviewLayout title="Ngân sách và chia tiền" subtitle="Theo dõi ngân sách và chi phí của chuyến đi" backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Quay lại"
     hero={trip && <View style={local.tripHeading}>
       <Text style={styles.badge}>{trip.daysCount} ngày{trip.startDate ? ` · ${trip.startDate.split("-").reverse().join("/")}` : ""}</Text>
       <Text accessibilityRole="header" style={local.sectionTitle}>{trip.title}</Text>
       <Text style={styles.detail}>{trip.members.length} thành viên{trip.members.length > 0 ? `: ${trip.members.map(({ displayName }) => displayName).join(", ")}` : ""}</Text>
     </View>}>
     {trip && <TripSectionTabs tripId={trip.id} active="budget" />}
-    <TripPageState screen="budget" authenticated={authenticated} tripId={tripId} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), budget.reload(), expenses.reload()])} />
+    <TripPageState screen="budget" authenticated={authenticated} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), budget.reload(), expenses.reload()])} />
     {!!saved && expenses.data?.some(({ id }) => id === saved) && <View style={styles.successBanner}><Text accessibilityRole="alert" style={styles.success}>Đã lưu khoản chi.</Text></View>}
     {!!saved && (budget.error || expenses.error) && <Text style={styles.detail}>Khoản chi đã được ghi. Chưa tải lại được đầy đủ sổ chi.</Text>}
     {budget.data && tripId && <>

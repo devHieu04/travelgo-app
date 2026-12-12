@@ -34,7 +34,7 @@ export default function PlaceDetails() {
   const place = catalog ? catalog.find(({ id }) => id === placeId) ?? null : realPlace;
   const saved = items?.some(({ placeId: id }) => id === placeId) ?? false;
 
-  return <PreviewLayout title="Địa điểm" subtitle={place ? place.destination : "Chi tiết địa điểm"} backHref="/places" backLabel="Về Khám phá" dismissBack tab="places" hero={place &&
+  return <PreviewLayout title="Địa điểm" subtitle={place ? place.destination : "Chi tiết địa điểm"} backHref="/places" backLabel="Về Khám phá" dismissBack hero={place &&
     <PlaceCover id={place.id} name={place.name} category={place.category} imageUrl={realPlace?.imageUrl} large>
       <FavoriteAction name={`${place.name}, ${place.destination}`} saved={saved} busy={pendingId === placeId} disabled={items === null || pendingId !== null} compact onPress={async () => setMessage(await (saved ? remove(placeId) : save(placeId)))} />
     </PlaceCover>

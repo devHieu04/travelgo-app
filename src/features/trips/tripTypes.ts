@@ -4,14 +4,22 @@ export type TripSummary = {
   startDate: string | null;
   daysCount: number;
   destinationId: string | null;
+  destinationName?: string | null;
   budgetPerPerson: number | null;
   status: "planning" | "finalized" | "cancelled";
+  finalizedAt?: string | null;
   membershipRole: "owner" | "member";
 };
 
 export type TripMember = { id: string; displayName: string; role: "owner" | "member"; joined: boolean };
 export type TripDetail = TripSummary & { currentMemberId?: string; members: TripMember[] };
 export type TripInvite = { id: string; token: string; expiresAt: string };
+export type ActiveInvite = { id: string; targetMemberId: string | null; targetDisplayName: string | null; expiresAt: string; createdAt: string };
+export type InvitePreview = {
+  tripId: string; title: string; destinationName: string | null; startDate: string | null; daysCount: number;
+  ownerName: string | null; memberCount: number; memberNames: string[];
+  target: { memberId: string; displayName: string } | null; expiresAt: string;
+};
 
 export type ItineraryItem = {
   id: string; dayIndex: number; position: number; placeId: string | null;
@@ -23,12 +31,18 @@ export type PackingItem = { id: string; title: string; assigneeMemberId: string 
 export type ExpenseShare = { memberId: string; amount: number };
 export type Expense = {
   id: string; title: string; amount: number; paidByMemberId: string;
+  createdByMemberId?: string | null; itineraryItemId?: string | null;
   splitMethod: "equal" | "exact"; category: string; spentAt: string; note: string | null; shares: ExpenseShare[];
 };
 
+export type Settlement = { id: string; fromMemberId: string; toMemberId: string; amount: number; note: string | null; settledAt: string; createdByMemberId: string | null };
+export type Transfer = { fromMemberId: string; toMemberId: string; amount: number };
+
 export type Budget = {
   budgetPerPerson: number | null; estimatedPerPerson: number | null; spentTotal: number;
-  balances: { memberId: string; displayName: string; balance: number; settledPaid: number; settledReceived: number }[];
+  balances: { memberId: string; displayName: string; removed?: boolean; paid?: number; owed?: number; balance: number; settledPaid: number; settledReceived: number }[];
+  suggestedTransfers?: Transfer[];
+  actualByItem?: Record<string, number>;
 };
 
 const numberFormat = new Intl.NumberFormat("vi-VN");

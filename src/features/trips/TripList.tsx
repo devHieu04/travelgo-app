@@ -40,7 +40,7 @@ export function TripList({ placeId, fromPlace, title = "Chuyến đi của bạn
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={trip.title}
-        onPress={() => router.replace({ pathname: "/trip", params: { tripId: trip.id, ...(fromHome && { tripFrom: "home" }), ...(placeId && { placeId }), ...(placeId && fromPlace && { fromPlace }) } } satisfies Href)}
+        onPress={() => router.push({ pathname: "/trip", params: { tripId: trip.id, ...(fromHome && { tripFrom: "home" }), ...(placeId && { placeId }), ...(placeId && fromPlace && { fromPlace }) } } satisfies Href)}
         style={local.trip}
       >
         <View style={local.tripIcon}><Text aria-hidden style={local.icon}>⌖</Text></View>

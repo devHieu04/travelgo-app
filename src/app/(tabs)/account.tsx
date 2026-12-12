@@ -43,7 +43,7 @@ export default function AccountScreen() {
   } />;
 
   return (
-    <PreviewLayout title="Hồ sơ" subtitle="Thông tin tài khoản TravelGo" backHref="/" backLabel="Trang chủ" tab="account" hero={hero || undefined}>
+    <PreviewLayout title="Hồ sơ" subtitle="Thông tin tài khoản TravelGo" backHref="/" backLabel="Trang chủ" root hero={hero || undefined}>
       {demoMode ? <>
         <View style={previewStyles.card}>
           <Text accessibilityRole="header" style={local.sectionTitle}>Hành trình đã đi</Text>

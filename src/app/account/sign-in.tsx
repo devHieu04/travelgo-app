@@ -9,7 +9,7 @@ export default function SignInScreen() {
   const { destination } = accountContinuation(useLocalSearchParams());
 
   if (authenticated) {
-    return <Redirect href={pendingInvite ? "/trip" : destination ?? "/"} />;
+    return <Redirect href={pendingInvite ? { pathname: "/invite/[token]", params: { token: pendingInvite } } : destination ?? "/"} />;
   }
 
   return <PhoneOtpForm />;

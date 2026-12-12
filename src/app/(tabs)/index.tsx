@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useProfile } from "@/features/account/useProfile";
 import { useSession } from "@/features/account/SessionProvider";
-import { previewStyles as styles, StitchTabs, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { ScenicCover } from "@/features/stitch-preview/ScenicCover";
 import { TripList } from "@/features/trips/TripList";
 
@@ -50,7 +50,6 @@ export default function Index() {
         <Link href="/favorites" accessibilityLabel="Mở địa điểm đã lưu" style={styles.link}>Mở <Text aria-hidden>›</Text></Link>
       </View>
     </ScrollView>
-    <StitchTabs active="home" />
   </SafeAreaView>;
 }
 
