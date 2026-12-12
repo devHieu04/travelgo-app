@@ -18,7 +18,7 @@ export function ProfileIdentity({ profile, action, editing, demo }: { profile?: 
       </View>
       <View style={[local.name, editing && local.editName]}>
         <Text accessibilityRole="header" style={styles.title}>{name}</Text>
-        <Text style={styles.badge}>{demo ? "Hồ sơ minh họa" : profile ? "Tài khoản thử nghiệm" : "Chế độ khách"}</Text>
+        <Text style={styles.badge}>{demo ? "Hồ sơ minh họa" : profile ? (profile.phone ? profile.phone.replace(/^\+84/, "0") : "Thành viên TravelGo") : "Chế độ khách"}</Text>
       </View>
     </View>
     {action && <View style={local.action}>{action}</View>}

@@ -165,7 +165,7 @@ export default function BudgetScreen() {
       <Text style={styles.detail}>{trip.members.length} thành viên{trip.members.length > 0 ? `: ${trip.members.map(({ displayName }) => displayName).join(", ")}` : ""}</Text>
     </View>}>
     {trip && <TripSectionTabs tripId={trip.id} active="budget" />}
-    <TripPageState screen="budget" authenticated={authenticated} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), budget.reload(), expenses.reload()])} />
+    <TripPageState screen="budget" tripId={tripId} authenticated={authenticated} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), budget.reload(), expenses.reload()])} />
     {!!saved && expenses.data?.some(({ id }) => id === saved) && <View style={styles.successBanner}><Text accessibilityRole="alert" style={styles.success}>Đã lưu khoản chi.</Text></View>}
     {!!saved && (budget.error || expenses.error) && <Text style={styles.detail}>Khoản chi đã được ghi. Chưa tải lại được đầy đủ sổ chi.</Text>}
     {budget.data && tripId && <>

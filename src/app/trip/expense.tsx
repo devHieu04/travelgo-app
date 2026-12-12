@@ -161,7 +161,7 @@ export default function ExpenseScreen() {
     : { pathname: "/trip/budget", params: { tripId } };
 
   return <PreviewLayout title={existingId ? "Sửa khoản chi" : "Thêm khoản chi mới"} subtitle={trip.data?.title ?? "Thông tin khoản chi"} backHref={back} backLabel="Quay lại" dismissBack presentation="sheet">
-    <TripPageState screen="expense" authenticated={authenticated} expenseId={existingId} itemId={from === "estimate" ? itemId : undefined} from={from === "estimate" ? "estimate" : undefined} estimateFrom={estimateFrom === "budget" ? "budget" : undefined} loading={trip.loading || expenses.loading} error={trip.error ?? expenses.error} reload={() => void Promise.all([trip.reload(), expenses.reload()])} />
+    <TripPageState screen="expense" tripId={tripId} authenticated={authenticated} expenseId={existingId} itemId={from === "estimate" ? itemId : undefined} from={from === "estimate" ? "estimate" : undefined} estimateFrom={estimateFrom === "budget" ? "budget" : undefined} loading={trip.loading || expenses.loading} error={trip.error ?? expenses.error} reload={() => void Promise.all([trip.reload(), expenses.reload()])} />
     {trip.data?.status === "cancelled" && <Text style={styles.text}>Chuyến đã hủy. Bạn có thể xem sổ chi.</Text>}
     {expenses.data && !existing && <Text style={styles.error}>Không tìm thấy khoản chi.</Text>}
     {trip.data && trip.data.status !== "cancelled" && (!existingId || existing) && <ExpenseForm key={`${trip.data.id}:${existingId ?? "new"}`} trip={trip.data} existing={existing} cancelHref={back} itineraryItemId={from === "estimate" ? itemId : undefined} />}

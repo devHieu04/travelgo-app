@@ -46,7 +46,7 @@ export default function SettlementScreen() {
   const nameOf = (id?: string) => data?.members.find((m) => m.id === id)?.displayName ?? "Thành viên";
   const me = data?.currentMemberId;
   const canRecord = data && (data.membershipRole === "owner" || me === from || me === to);
-  const note = `TravelGo ${nameOf(from)} tra ${nameOf(to)}`;
+  const note = `TG ${nameOf(from)} tra ${nameOf(to)}`;
   const qr = payee?.bank && valid ? buildVietQr({ bin: payee.bank.bin, accountNumber: payee.bank.accountNumber, amount, note }) : undefined;
 
   async function confirmPaid() {

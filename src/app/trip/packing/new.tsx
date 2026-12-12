@@ -60,7 +60,7 @@ export default function NewPackingScreen() {
   const backHref = tripId ? { pathname: "/trip/packing" as const, params: { tripId } } : "/trip" as const;
 
   return <PreviewLayout title={itemId ? "Sửa đồ dùng" : "Thêm đồ dùng mới"} subtitle={trip.data?.title ?? "Hành lý chuyến đi"} backHref={backHref} backLabel="Quay lại" presentation="bottomSheet">
-    <TripPageState screen="packingNew" authenticated={authenticated} itemId={itemId} loading={trip.loading || packing.loading} error={trip.error ?? packing.error} reload={() => void Promise.all([trip.reload(), packing.reload()])} />
+    <TripPageState screen="packingNew" tripId={tripId} authenticated={authenticated} itemId={itemId} loading={trip.loading || packing.loading} error={trip.error ?? packing.error} reload={() => void Promise.all([trip.reload(), packing.reload()])} />
     {trip.data && !editable && <Text style={styles.error}>Bạn không được sửa hành lý cho chuyến này.</Text>}
     {packing.data && !item && <Text accessibilityRole="alert" style={styles.error}>Không tìm thấy đồ dùng.</Text>}
     {trip.data && editable && (!itemId || item) && <PackingForm key={`${trip.data.id}:${itemId ?? "new"}`} trip={trip.data} item={item} />}

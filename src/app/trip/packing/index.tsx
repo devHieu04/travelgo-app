@@ -55,7 +55,7 @@ export default function PackingScreen() {
   }
 
   return <PreviewLayout title="Danh mục Hành lý" subtitle={trip?.title ?? "Hành lý chuyến đi"} backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Quay lại">
-    <TripPageState screen="packing" authenticated={authenticated} loading={tripData.loading || packing.loading} error={tripData.error ?? packing.error} reload={() => void Promise.all([tripData.reload(), packing.reload()])} />
+    <TripPageState screen="packing" tripId={tripId} authenticated={authenticated} loading={tripData.loading || packing.loading} error={tripData.error ?? packing.error} reload={() => void Promise.all([tripData.reload(), packing.reload()])} />
     {trip && <TripSectionTabs tripId={trip.id} active="packing" />}
     {packing.data && <View style={styles.card}>
       <View style={local.progressHeader}>

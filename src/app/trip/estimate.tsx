@@ -59,7 +59,7 @@ export default function EstimateScreen() {
 
   return <PreviewLayout title="Dự trù kinh phí" subtitle="Kế hoạch chi phí chuyến đi" backHref={backHref} backLabel={backLabel} dismissBack
     hero={trip && <View style={styles.row}><Text style={styles.badge}>{trip.title}</Text><Text style={styles.badge}>{trip.members.length} thành viên</Text></View>}>
-    <TripPageState screen="estimate" authenticated={authenticated} itemId={itemId} from={fromBudget ? "budget" : undefined} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), itinerary.reload(), budget.reload(), expenses.reload()])} />
+    <TripPageState screen="estimate" tripId={tripId} authenticated={authenticated} itemId={itemId} from={fromBudget ? "budget" : undefined} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), itinerary.reload(), budget.reload(), expenses.reload()])} />
     {budget.data && <TripBudgetOverview budget={budget.data} trip={trip} />}
     {itinerary.data && !itemId && <>
       <View style={local.split}>
