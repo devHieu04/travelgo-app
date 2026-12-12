@@ -107,9 +107,9 @@ export function PreviewLayout({ title, subtitle, backHref, backLabel, dismissBac
   );
 }
 
-export function PreviewButton({ label, onPress, secondary, disabled }: { label: string; onPress: () => void; secondary?: boolean; disabled?: boolean }) {
+export function PreviewButton({ label, onPress, secondary, disabled, selected }: { label: string; onPress: () => void; secondary?: boolean; disabled?: boolean; /** Nút dùng như lựa chọn bật/tắt. */ selected?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={[previewStyles.button, secondary && previewStyles.secondary, disabled && previewStyles.disabled]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled, ...(selected !== undefined && { selected, checked: selected }) }} aria-pressed={selected} onPress={onPress} style={[previewStyles.button, secondary && previewStyles.secondary, disabled && previewStyles.disabled]}>
       <Text style={[previewStyles.buttonLabel, secondary && previewStyles.secondaryLabel]}>{label}</Text>
     </Pressable>
   );

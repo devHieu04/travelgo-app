@@ -1,5 +1,5 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { useProfile } from "@/features/account/useProfile";
@@ -9,6 +9,15 @@ import { PreviewButton, PreviewLayout, previewStyles, stitchColors } from "@/fea
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { TripList } from "@/features/trips/TripList";
 import type { Profile } from "@/features/account/SessionProvider";
+import { formatVnd } from "@/features/trips/tripTypes";
+import { bankName } from "@/lib/vietqr";
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return <View style={local.stat}>
+    <Text style={local.statValue}>{value}</Text>
+    <Text style={previewStyles.detail}>{label}</Text>
+  </View>;
+}
 
 const demoProfile: Profile = { id: "demo-profile", displayName: "Nguyễn An", phone: null, avatarUrl: null, bank: null };
 
@@ -20,6 +29,16 @@ export default function AccountScreen() {
   const { value, error, retry } = useProfile();
   const [response, setResponse] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const { tripRequest } = useSession();
+  const [stats, setStats] = useState<{ tripCount: number; completedTripCount: number; totalPaid: number }>();
+  useFocusEffect(useCallback(() => {
+    if (!authenticated || demoMode) return;
+    let active = true;
+    tripRequest<{ tripCount: number; completedTripCount: number; totalPaid: number }>("/me/stats")
+      .then((value) => { if (active) setStats(value); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [authenticated, demoMode, tripRequest]));
 
   async function logout() {
     if (busy) return;
@@ -64,7 +83,20 @@ export default function AccountScreen() {
             <PreviewButton label="Thử tải lại hồ sơ" secondary onPress={retry} />
           </>}
         </View>}
-        <TripList title="Chuyến đi hiện tại" />
+        {stats && <View style={[previewStyles.card, local.stats]}>
+          <Stat label="Chuyến đi" value={String(stats.tripCount)} />
+          <Stat label="Đã đi" value={String(stats.completedTripCount)} />
+          <Stat label="Đã chi trả" value={formatVnd(stats.totalPaid)} />
+        </View>}
+        <View style={[previewStyles.card, local.bankCard]}>
+          <Text accessibilityRole="header" style={local.bankTitle}>Tài khoản nhận tiền nhóm VietQR</Text>
+          {value?.bank
+            ? <Text style={local.bankDetail}>{bankName(value.bank.bin)} · ••••{value.bank.accountNumber.slice(-4)} · {value.bank.accountName}</Text>
+            : <Text style={local.bankDetail}>Chưa thêm. Bạn bè cần thông tin này để chuyển trả bạn bằng VietQR.</Text>}
+          <InternalLink href="/account/edit" style={local.bankAction}>{value?.bank ? "Đổi tài khoản ›" : "Thêm tài khoản ›"}</InternalLink>
+        </View>
+        <TripList title="Chuyến sắp tới" when="upcoming" />
+        <TripList title="Hành trình đã đi" when="past" />
       </> : null}
       <View style={previewStyles.card}>
         <Text accessibilityRole="header" style={local.sectionTitle}>Lối tắt</Text>
@@ -72,7 +104,7 @@ export default function AccountScreen() {
       </View>
       {authenticated && !demoMode && <>
         {response && <Text accessibilityRole="alert" style={previewStyles.error}>{response}</Text>}
-        <PreviewButton label={busy ? "Đang đăng xuất…" : "Đăng xuất thử nghiệm"} onPress={() => void logout()} disabled={busy} />
+        <PreviewButton label={busy ? "Đang đăng xuất…" : "Đăng xuất"} onPress={() => void logout()} disabled={busy} />
       </>}
     </PreviewLayout>
   );
@@ -85,4 +117,8 @@ const local = StyleSheet.create({
   bankCard: { backgroundColor: stitchColors.primaryDark, alignItems: "flex-start", padding: 18, borderRadius: 28 },
   bankTitle: { color: stitchColors.card, fontSize: 18, fontWeight: "800" },
   bankDetail: { color: stitchColors.mint, fontSize: 14 },
+  bankAction: { color: stitchColors.card, fontWeight: "800", minHeight: 44, paddingVertical: 12 },
+  stats: { flexDirection: "row", justifyContent: "space-around", paddingVertical: 16 },
+  stat: { alignItems: "center", gap: 2, flex: 1 },
+  statValue: { color: stitchColors.primaryDark, fontSize: 18, fontWeight: "800" },
 });

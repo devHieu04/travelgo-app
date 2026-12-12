@@ -9,7 +9,15 @@ import type { TripSummary } from "./tripTypes";
 
 const statuses: Record<TripSummary["status"], string> = { planning: "Đang lên kế hoạch", finalized: "Đã chốt", cancelled: "Đã hủy" };
 
-export function TripList({ placeId, fromPlace, title = "Chuyến đi của bạn", showActions = false, fromHome = false }: { placeId?: string; fromPlace?: "catalogue" | "detail"; title?: string; showActions?: boolean; fromHome?: boolean } = {}) {
+/** Ngày về (yyyy-mm-dd) hoặc null nếu chưa chốt ngày đi. */
+function endDateOf(trip: TripSummary): string | null {
+  if (!trip.startDate) return null;
+  const end = new Date(`${trip.startDate}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + trip.daysCount - 1);
+  return end.toISOString().slice(0, 10);
+}
+
+export function TripList({ placeId, fromPlace, title = "Chuyến đi của bạn", showActions = false, fromHome = false, when }: { placeId?: string; fromPlace?: "catalogue" | "detail"; title?: string; showActions?: boolean; fromHome?: boolean; /** Chỉ chuyến chưa kết thúc / đã đi xong. */ when?: "upcoming" | "past" } = {}) {
   const { tripRequest } = useSession();
   const [state, setState] = useState<{ source: typeof tripRequest; trips?: TripSummary[]; error?: string }>();
   const load = useCallback(async (isActive: () => boolean) => {
@@ -27,7 +35,16 @@ export function TripList({ placeId, fromPlace, title = "Chuyến đi của bạn
     return () => { active = false; };
   }, [load]));
 
-  const current = state?.source === tripRequest ? state : undefined;
+  const loaded = state?.source === tripRequest ? state : undefined;
+  const today = new Date().toISOString().slice(0, 10);
+  const current = loaded && when && loaded.trips ? {
+    ...loaded,
+    trips: loaded.trips.filter((trip) => {
+      const end = endDateOf(trip);
+      const past = trip.status !== "cancelled" && end !== null && end < today;
+      return when === "past" ? past : !past && trip.status !== "cancelled";
+    }),
+  } : loaded;
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={local.heading}>{title}</Text>
     {!current && <Text style={styles.text}>Đang tải chuyến đi…</Text>}
@@ -35,7 +52,7 @@ export function TripList({ placeId, fromPlace, title = "Chuyến đi của bạn
       <Text accessibilityRole="alert" style={styles.error}>{current.error}</Text>
       <PreviewButton label="Thử tải chuyến đi" secondary onPress={() => void load(() => true)} />
     </>}
-    {current?.trips?.length === 0 && <Text style={styles.text}>Bạn chưa tham gia chuyến đi nào.</Text>}
+    {current?.trips?.length === 0 && <Text style={styles.text}>{when === "past" ? "Chưa có chuyến nào đã đi xong." : when === "upcoming" ? "Chưa có chuyến sắp tới." : "Bạn chưa tham gia chuyến đi nào."}</Text>}
     {current?.trips?.filter((trip) => !placeId || (trip.membershipRole === "owner" && trip.status === "planning")).map((trip) => <View key={trip.id} style={showActions && local.tripPanel}>
       <Pressable
         accessibilityRole="link"
