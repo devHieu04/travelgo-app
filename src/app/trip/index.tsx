@@ -3,8 +3,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo
 import { useCallback, useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 
-import { testSignInEnabled } from "@/features/account/testAuthApi";
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import { listDestinations } from "@/features/places/catalogueApi";
 import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { ScenicCover } from "@/features/stitch-preview/ScenicCover";
@@ -62,7 +61,7 @@ export default function TripScreen() {
   const placeId = typeof params.placeId === "string" ? params.placeId : undefined;
   const fromPlace = params.fromPlace === "catalogue" || params.fromPlace === "detail" ? params.fromPlace : undefined;
   const demoMode = tripId === "demo";
-  const { authenticated, tripRequest, pendingInvite, setPendingInvite } = useTestSession();
+  const { authenticated, tripRequest, pendingInvite, setPendingInvite } = useSession();
   const [state, setState] = useState<{ source: typeof tripRequest; id: string; trip?: TripDetail; error?: string }>();
   const [issued, setIssued] = useState<{ source: typeof tripRequest; tripId: string; invite: TripInvite }>();
   const [notice, setNotice] = useState<string>();
@@ -73,7 +72,7 @@ export default function TripScreen() {
   const itinerary = useTripData<ItineraryItem[]>(tripId, "/itinerary");
 
   useEffect(() => {
-    if (!received || !testSignInEnabled) return;
+    if (!received) return;
     setPendingInvite(received);
     router.replace(authenticated ? "/trip" : "/account/sign-in");
   }, [authenticated, received, router, setPendingInvite]);
@@ -150,8 +149,8 @@ export default function TripScreen() {
       <Text accessibilityRole="button" style={styles.link} onPress={() => setNotice(undefined)}>Đóng thông báo</Text>
     </View>}
     {!authenticated && !demoMode && <View style={styles.card}>
-      <Text style={styles.text}>{testSignInEnabled ? "Đăng nhập bằng tài khoản thử nghiệm để mở chuyến đi." : "Chuyến đi riêng tư cần phiên kiểm thử."}</Text>
-      {testSignInEnabled && <InternalLink href={{ pathname: "/account/sign-in", params: { next: "trip", ...(tripId && { tripId }), ...placeParams } }} style={styles.link}>Mở đăng nhập</InternalLink>}
+      <Text style={styles.text}>Đăng nhập để mở chuyến đi.</Text>
+      {<InternalLink href={{ pathname: "/account/sign-in", params: { next: "trip", ...(tripId && { tripId }), ...placeParams } }} style={styles.link}>Mở đăng nhập</InternalLink>}
     </View>}
     {authenticated && !demoMode && pendingInvite && <View style={styles.card}>
       <Text style={styles.label}>Lời mời tham gia chuyến</Text>

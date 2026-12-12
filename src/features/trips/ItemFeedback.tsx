@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import { PreviewButton, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
 import { useTripData } from "./useTripData";
 
@@ -18,7 +18,7 @@ export function ItemFeedback(props: ItemProps) {
 }
 
 function FeedbackContent({ tripId, itemId, canWrite }: ItemProps) {
-  const { tripRequest } = useTestSession();
+  const { tripRequest } = useSession();
   const path = `/itinerary/${encodeURIComponent(itemId)}`;
   const feedback = useTripData<Feedback>(tripId, `${path}/feedback`);
   const uri = `/trips/${encodeURIComponent(tripId)}${path}`;

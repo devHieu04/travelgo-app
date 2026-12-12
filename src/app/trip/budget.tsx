@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import { PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { expenseCategories, formatExpenseDate } from "@/features/trips/expensePresentation";
@@ -105,7 +105,7 @@ function ExpenseLedger({ expenses, trip, name }: { expenses: Expense[]; trip?: T
 
 export default function BudgetScreen() {
   const { tripId, saved } = useLocalSearchParams<{ tripId?: string; saved?: string }>();
-  const { authenticated } = useTestSession();
+  const { authenticated } = useSession();
   const tripData = useTripData<TripDetail>(tripId);
   const trip = tripData.data;
   const budget = useTripData<Budget>(tripId, "/budget");

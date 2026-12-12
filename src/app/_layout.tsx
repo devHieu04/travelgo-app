@@ -1,14 +1,14 @@
 import { Stack } from "expo-router";
 
-import { TestSessionProvider } from "@/features/account/TestSessionProvider";
+import { SessionProvider } from "@/features/account/SessionProvider";
 import { FavoritesProvider } from "@/features/favorites/FavoritesProvider";
 
 export default function RootLayout() {
   return (
     <FavoritesProvider>
-      <TestSessionProvider>
+      <SessionProvider>
         <Stack screenOptions={{ headerShown: false }} />
-      </TestSessionProvider>
+      </SessionProvider>
     </FavoritesProvider>
   );
 }

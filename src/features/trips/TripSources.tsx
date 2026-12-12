@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import { PreviewButton, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
 import { formatVnd, type ItineraryItem, type TripDetail } from "./tripTypes";
 
@@ -16,7 +16,7 @@ type Template = {
 };
 
 export function TripSources({ trip, empty, onApplied }: { trip: TripDetail; empty: boolean; onApplied: () => Promise<void> }) {
-  const { tripRequest } = useTestSession();
+  const { tripRequest } = useSession();
   const router = useRouter();
   const [templates, setTemplates] = useState<Template[]>();
   const [showTemplates, setShowTemplates] = useState(false);

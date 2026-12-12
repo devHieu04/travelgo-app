@@ -2,8 +2,8 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { useTestSession } from "@/features/account/TestSessionProvider";
-import { TestAuthError } from "@/features/account/testAuthApi";
+import { useSession } from "@/features/account/SessionProvider";
+import { ApiError } from "@/lib/api";
 import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { TripPageState } from "@/features/trips/TripPageState";
@@ -20,7 +20,7 @@ function canTogglePacking(trip: TripDetail | undefined, item: PackingItem) {
 
 export default function PackingScreen() {
   const { tripId } = useLocalSearchParams<{ tripId?: string }>();
-  const { authenticated, tripRequest } = useTestSession();
+  const { authenticated, tripRequest } = useSession();
   const packing = useTripData<PackingItem[]>(tripId, "/packing-items");
   const tripData = useTripData<TripDetail>(tripId);
   const trip = tripData.data;
@@ -46,7 +46,7 @@ export default function PackingScreen() {
       await tripRequest(`/trips/${tripId}/packing-items/${item.id}`, "PATCH", { isPacked: !item.isPacked });
       await packing.reload();
     } catch (failure) {
-      setError(failure instanceof TestAuthError && failure.status === 403
+      setError(failure instanceof ApiError && failure.status === 403
         ? "Chỉ chủ chuyến hoặc thành viên được giao mới có thể đánh dấu đồ dùng này."
         : failure instanceof Error ? failure.message : "Chưa cập nhật được hành lý.");
     } finally {

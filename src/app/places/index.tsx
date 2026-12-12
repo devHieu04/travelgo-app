@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { FavoriteAction } from "@/features/favorites/FavoriteAction";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
 import { catalog } from "@/features/favorites/samplePlaces";
@@ -162,7 +161,7 @@ export default function PlacesScreen() {
                 </View>
                 <View style={styles.row}>
                   <InternalLink href={{ pathname: "/places/[placeId]", params: { placeId: place.id } }} accessibilityLabel={`Xem chi tiết ${place.name}`} style={styles.link} replace={false}>Chi tiết</InternalLink>
-                  {!catalog && testSignInEnabled && <InternalLink href={{ pathname: "/trip", params: { placeId: place.id, fromPlace: "catalogue" } }} style={local.action} replace={false}>Thêm vào lịch trình</InternalLink>}
+                  {!catalog && <InternalLink href={{ pathname: "/trip", params: { placeId: place.id, fromPlace: "catalogue" } }} style={local.action} replace={false}>Thêm vào lịch trình</InternalLink>}
                 </View>
               </View>
             </View>

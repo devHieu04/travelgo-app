@@ -2,7 +2,6 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { FavoriteAction } from "@/features/favorites/FavoriteAction";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
 import { catalog } from "@/features/favorites/samplePlaces";
@@ -75,7 +74,7 @@ export default function PlaceDetails() {
         </View>}
         <View style={styles.row}>
           <InternalLink href="/places" style={styles.link} dismiss>Đóng</InternalLink>
-          {realPlace && testSignInEnabled && <InternalLink href={{ pathname: "/trip", params: { placeId, fromPlace: "detail" } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])} replace={false}>Thêm vào lịch trình</InternalLink>}
+          {realPlace && <InternalLink href={{ pathname: "/trip", params: { placeId, fromPlace: "detail" } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])} replace={false}>Thêm vào lịch trình</InternalLink>}
           {catalog && <InternalLink href={{ pathname: "/trip", params: { tripId: "demo" } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])}>Xem chuyến đi mẫu</InternalLink>}
         </View>
         {message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}

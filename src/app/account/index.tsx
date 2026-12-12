@@ -2,22 +2,22 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { useTestProfile } from "@/features/account/useTestProfile";
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useProfile } from "@/features/account/useProfile";
+import { useSession } from "@/features/account/SessionProvider";
 import { ProfileIdentity } from "@/features/account/ProfileIdentity";
 import { PreviewButton, PreviewLayout, previewStyles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { TripList } from "@/features/trips/TripList";
-import type { TestProfile } from "@/features/account/testAuthApi";
+import type { Profile } from "@/features/account/SessionProvider";
 
-const demoProfile: TestProfile = { id: "demo-profile", displayName: "Nguyễn An", avatarUrl: null };
+const demoProfile: Profile = { id: "demo-profile", displayName: "Nguyễn An", phone: null, avatarUrl: null, bank: null };
 
 export default function AccountScreen() {
   const router = useRouter();
   const { demo } = useLocalSearchParams<{ demo?: string }>();
   const demoMode = demo === "1";
-  const { authenticated, signOut } = useTestSession();
-  const { value, error, retry } = useTestProfile();
+  const { authenticated, signOut } = useSession();
+  const { value, error, retry } = useProfile();
   const [response, setResponse] = useState<string>();
   const [busy, setBusy] = useState(false);
 

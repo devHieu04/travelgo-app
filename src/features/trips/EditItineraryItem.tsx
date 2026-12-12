@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import { PreviewButton, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
 import type { ItineraryItem } from "./tripTypes";
 
@@ -14,7 +14,7 @@ type Props = {
 };
 
 export function EditItineraryItem({ tripId, item, daysCount, onSaved, onCancel }: Props) {
-  const { tripRequest } = useTestSession();
+  const { tripRequest } = useSession();
   const [day, setDay] = useState(String(item.dayIndex));
   const [position, setPosition] = useState(String(item.position + 1));
   const [start, setStart] = useState(item.startTime?.slice(0, 5) ?? "");

@@ -3,9 +3,8 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { AccountField } from "@/features/account/AccountField";
-import { useTestProfile } from "@/features/account/useTestProfile";
-import { useTestSession } from "@/features/account/TestSessionProvider";
-import { testSignInEnabled } from "@/features/account/testAuthApi";
+import { useProfile } from "@/features/account/useProfile";
+import { useSession } from "@/features/account/SessionProvider";
 import { ProfileIdentity } from "@/features/account/ProfileIdentity";
 import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
@@ -14,15 +13,15 @@ export default function EditProfileScreen() {
   const { demo } = useLocalSearchParams<{ demo?: string }>();
   const demoMode = demo === "1";
   const router = useRouter();
-  const { authenticated, profile } = useTestSession();
-  const { value, error, retry } = useTestProfile();
+  const { authenticated, profile } = useSession();
+  const { value, error, retry } = useProfile();
   const [name, setName] = useState<string | undefined>(demoMode ? "Nguyễn An" : undefined);
   const [saveError, setSaveError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const backHref = demoMode ? "/account?demo=1" : "/account";
-  const identity = demoMode ? { id: "demo-profile", displayName: "Nguyễn An", avatarUrl: null } : value;
+  const identity = demoMode ? { id: "demo-profile", displayName: "Nguyễn An", phone: null, avatarUrl: null, bank: null } : value;
 
-  if (!authenticated && !demoMode) return <Redirect href={testSignInEnabled ? { pathname: "/account/sign-in", params: { next: "profileEdit" } } : "/account"} />;
+  if (!authenticated && !demoMode) return <Redirect href={{ pathname: "/account/sign-in", params: { next: "profileEdit" } }} />;
 
   async function save() {
     if (saving || (!value && !demoMode)) return;

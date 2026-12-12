@@ -2,7 +2,7 @@ import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import { PreviewButton, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import type { TripSummary } from "./tripTypes";
@@ -10,7 +10,7 @@ import type { TripSummary } from "./tripTypes";
 const statuses: Record<TripSummary["status"], string> = { planning: "Đang lên kế hoạch", finalized: "Đã chốt", cancelled: "Đã hủy" };
 
 export function TripList({ placeId, fromPlace, title = "Chuyến đi của bạn", showActions = false, fromHome = false }: { placeId?: string; fromPlace?: "catalogue" | "detail"; title?: string; showActions?: boolean; fromHome?: boolean } = {}) {
-  const { tripRequest } = useTestSession();
+  const { tripRequest } = useSession();
   const [state, setState] = useState<{ source: typeof tripRequest; trips?: TripSummary[]; error?: string }>();
   const load = useCallback(async (isActive: () => boolean) => {
     try {

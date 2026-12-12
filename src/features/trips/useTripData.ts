@@ -1,7 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import type { Budget, Expense, ItineraryItem, PackingItem, TripDetail } from "./tripTypes";
 
 export const demoTrip: TripDetail = {
@@ -34,7 +34,7 @@ function demoValue<T>(path: string): T | undefined {
 }
 
 export function useTripData<T>(tripId?: string, path = "") {
-  const { authenticated, tripRequest } = useTestSession();
+  const { authenticated, tripRequest } = useSession();
   const [snapshot, setSnapshot] = useState<{ source: typeof tripRequest; key: string; data?: T; error?: string }>();
   const version = useRef(0);
   const key = tripId ? `/trips/${encodeURIComponent(tripId)}${path}` : "";

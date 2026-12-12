@@ -2,8 +2,8 @@ import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { TestAuthError } from "@/features/account/testAuthApi";
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { ApiError } from "@/lib/api";
+import { useSession } from "@/features/account/SessionProvider";
 import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { expenseCategories, formatExpenseDate, parseExpenseDate } from "@/features/trips/expensePresentation";
@@ -25,7 +25,7 @@ function amountOf(text: string): number | null {
 
 function ExpenseForm({ trip, existing, cancelHref }: { trip: TripDetail; existing?: Expense; cancelHref: Href }) {
   const router = useRouter();
-  const { tripRequest } = useTestSession();
+  const { tripRequest } = useSession();
   const [id] = useState(expenseId);
   const [title, setTitle] = useState(existing?.title ?? "");
   const [amountText, setAmount] = useState(existing?.amount.toString() ?? "");
@@ -70,7 +70,7 @@ function ExpenseForm({ trip, existing, cancelHref }: { trip: TripDetail; existin
       });
       router.replace({ ...backHref, params: { ...backHref.params, saved: recordId } });
     } catch (failure) {
-      if (failure instanceof TestAuthError && failure.status === undefined) {
+      if (failure instanceof ApiError && failure.status === undefined) {
         const latest = await tripRequest<Expense[]>(endpoint).catch(() => undefined);
         const confirmed = latest?.find((expense) => expense.id === recordId && expense.amount === amount && expense.title === title.trim() && expense.paidByMemberId === payer && expense.category === category && expense.splitMethod === method &&
           (!spentAt || Date.parse(expense.spentAt) === Date.parse(spentAt)) &&
@@ -121,7 +121,7 @@ function ExpenseForm({ trip, existing, cancelHref }: { trip: TripDetail; existin
 
 export default function ExpenseScreen() {
   const { tripId, expenseId: existingId, from, itemId, estimateFrom } = useLocalSearchParams<{ tripId?: string; expenseId?: string; from?: string; itemId?: string; estimateFrom?: string }>();
-  const { authenticated } = useTestSession();
+  const { authenticated } = useSession();
   const trip = useTripData<TripDetail>(tripId);
   const expenses = useTripData<Expense[]>(existingId ? tripId : undefined, "/expenses");
   const existing = expenses.data?.find(({ id }) => id === existingId);

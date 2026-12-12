@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 import { previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
-import type { TestProfile } from "./testAuthApi";
+import type { Profile } from "./SessionProvider";
 
 const travelCover = require("../../../assets/images/my-khe-stitch.jpg");
 
-export function ProfileIdentity({ profile, action, editing, demo }: { profile?: TestProfile; action?: ReactNode; editing?: boolean; demo?: boolean }) {
+export function ProfileIdentity({ profile, action, editing, demo }: { profile?: Profile; action?: ReactNode; editing?: boolean; demo?: boolean }) {
   const name = profile?.displayName ?? "Khách TravelGo";
   const initials = name.trim().split(/\s+/).slice(-2).map((part) => Array.from(part)[0]).join("").toUpperCase();
   return <View style={[local.identity, editing && local.editIdentity]}>
