@@ -2,7 +2,9 @@ import { Link, type Href } from "expo-router";
 import { Text, View } from "react-native";
 
 import { PreviewButton, previewStyles as styles } from "@/features/stitch-preview/PreviewLayout";
+import { formatVnd, type Budget } from "./tripTypes";
 import { useTripData } from "./useTripData";
+import { formatVnDate } from "@/lib/money";
 
 type Period = {
   id: string; name: string; startsOn: string; endsOn: string;
@@ -20,7 +22,8 @@ function advisoryRate(period: Period): string | null {
 }
 
 export function HolidayAdvisories({ tripId }: { tripId: string }) {
-  const { data, error, reload } = useTripData<{ hasStartDate: boolean; periods: Period[] }>(tripId, "/holiday-advisories");
+  const { data, error, reload } = useTripData<{ hasStartDate: boolean; periods: Period[] }>(tripId === "demo" ? undefined : tripId, "/holiday-advisories");
+  const budget = useTripData<Budget>(tripId === "demo" ? undefined : tripId, "/budget");
   if (error) return <View style={styles.card}>
     <Text accessibilityRole="alert" style={styles.error}>{error}</Text>
     <PreviewButton label="Thử tải lại cảnh báo dịp lễ" secondary onPress={() => void reload()} />
@@ -36,11 +39,28 @@ export function HolidayAdvisories({ tripId }: { tripId: string }) {
       const rate = advisoryRate(period);
       return <View key={period.id} style={styles.field}>
         <Text style={styles.label}>{period.name}</Text>
-        <Text style={styles.text}>{period.startsOn} đến {period.endsOn}</Text>
+        <Text style={styles.text}>{formatVnDate(period.startsOn)} – {formatVnDate(period.endsOn)}</Text>
         {rate && <Text style={styles.text}>Mức tăng tham khảo {rate}</Text>}
+        <BudgetImpact period={period} budget={budget.data} />
         {period.note && <Text style={styles.detail}>{period.note}</Text>}
         {url && /^https?:\/\//i.test(url) && <Link href={url as Href} style={styles.link}>Xem nguồn</Link>}
       </View>;
     })}
+  </View>;
+}
+
+/** So dự trù mỗi người (cộng phụ thu dịp lễ) với ngân sách mỗi người. */
+function BudgetImpact({ period, budget }: { period: Period; budget?: Budget }) {
+  const estimate = budget?.estimatedPerPerson;
+  if (!budget || estimate === null || estimate === undefined) return null;
+  const low = Math.round(estimate * (1 + (period.surchargePercentMin ?? 0) / 100));
+  const high = Math.round(estimate * (1 + (period.surchargePercentMax ?? period.surchargePercentMin ?? 0) / 100));
+  const limit = budget.budgetPerPerson;
+  const over = limit !== null && high > limit;
+  return <View style={over ? styles.errorBanner : styles.successBanner}>
+    <Text style={over ? styles.error : styles.success}>
+      Dự trù mỗi người {formatVnd(estimate)}; tính phụ thu dịp lễ khoảng {low === high ? formatVnd(low) : `${formatVnd(low)} – ${formatVnd(high)}`}.
+      {limit === null ? " Chưa đặt ngân sách mỗi người." : over ? ` Có thể vượt ngân sách ${formatVnd(limit)} tới ${formatVnd(high - limit)}.` : ` Vẫn trong ngân sách ${formatVnd(limit)}.`}
+    </Text>
   </View>;
 }

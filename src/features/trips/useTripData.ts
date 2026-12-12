@@ -41,7 +41,8 @@ export function useTripData<T>(tripId?: string, path = "") {
   const demo = tripId === "demo" ? demoValue<T>(path) : undefined;
 
   const reload = useCallback(async () => {
-    if (!authenticated || !key) return;
+    // Chuyến mẫu chỉ có dữ liệu trên máy; không gọi API kể cả khi đã đăng nhập.
+    if (!authenticated || !key || tripId === "demo") return;
     const current = ++version.current;
     try {
       const data = await tripRequest<T>(key);
@@ -54,7 +55,7 @@ export function useTripData<T>(tripId?: string, path = "") {
         error: failure instanceof Error ? failure.message : "Chưa đọc được dữ liệu chuyến đi.",
       }));
     }
-  }, [authenticated, key, tripRequest]);
+  }, [authenticated, key, tripId, tripRequest]);
 
   useFocusEffect(useCallback(() => {
     void reload();

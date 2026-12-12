@@ -133,7 +133,9 @@ export default function PlacesScreen() {
           </View>
         )}
         {items === null && !readError && <Text style={styles.text}>Đang tải trạng thái yêu thích…</Text>}
-        {places?.length === 0 && !page?.error && <Text style={styles.text}>Không tìm thấy địa điểm.</Text>}
+        {places?.length === 0 && !page?.error && <Text style={styles.text}>{onlyOpen && page && page.items.length < page.total
+          ? `Chưa thấy điểm nào đang mở trong ${page.items.length} điểm đã tải. Tải thêm để xem tiếp.`
+          : "Không tìm thấy địa điểm."}</Text>}
         {places?.map((place) => {
           const saved = items?.some((item) => item.placeId === place.id) ?? false;
           return (

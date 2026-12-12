@@ -15,6 +15,8 @@ type Props = {
 
 export function EditItineraryItem({ tripId, item, daysCount, onSaved, onCancel }: Props) {
   const { tripRequest } = useSession();
+  const [title, setTitle] = useState(item.title);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [day, setDay] = useState(String(item.dayIndex));
   const [position, setPosition] = useState(String(item.position + 1));
   const [start, setStart] = useState(item.startTime?.slice(0, 5) ?? "");
@@ -48,6 +50,7 @@ export function EditItineraryItem({ tripId, item, daysCount, onSaved, onCancel }
     try {
       await tripRequest(`/trips/${tripId}/itinerary/${item.id}`, "PATCH", {
         dayIndex, startTime, durationMinutes, note: note.trim() || null,
+        ...(title.trim() && title.trim() !== item.title ? { title: title.trim() } : {}),
         ...(order !== undefined && (dayIndex !== item.dayIndex || order !== item.position + 1) ? { position: order - 1 } : {}),
       });
       await onSaved(dayIndex);
@@ -59,7 +62,25 @@ export function EditItineraryItem({ tripId, item, daysCount, onSaved, onCancel }
     }
   }
 
+  async function remove() {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await tripRequest(`/trips/${tripId}/itinerary/${item.id}`, "DELETE");
+      await onSaved(item.dayIndex);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Chưa xoá được hoạt động.");
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
   return <View style={styles.card}>
+    <Text style={styles.label}>Tên hoạt động</Text>
+    <TextInput accessibilityLabel="Tên hoạt động" style={styles.input} value={title} onChangeText={setTitle} maxLength={200} editable={!busy} />
     <Text style={styles.label}>Ngày trong chuyến</Text>
     <TextInput accessibilityLabel="Ngày trong chuyến" style={styles.input} value={day} onChangeText={(value) => {
       setDay(value);
@@ -78,5 +99,10 @@ export function EditItineraryItem({ tripId, item, daysCount, onSaved, onCancel }
       <PreviewButton label="Lưu hoạt động" disabled={busy} onPress={() => void save()} />
       <PreviewButton label="Hủy sửa" secondary disabled={busy} onPress={onCancel} />
     </View>
+    {confirmDelete ? <View style={styles.errorBanner}>
+      <Text style={styles.text}>Xoá “{item.title}” khỏi lịch trình? Bình chọn và góp ý của điểm này cũng bị xoá.</Text>
+      <PreviewButton label="Xoá hoạt động" disabled={busy} onPress={() => void remove()} />
+      <PreviewButton label="Không xoá" secondary onPress={() => setConfirmDelete(false)} />
+    </View> : <Text accessibilityRole="button" style={[styles.link, { color: "#93000a" }]} onPress={() => setConfirmDelete(true)}>Xoá hoạt động này</Text>}
   </View>;
 }

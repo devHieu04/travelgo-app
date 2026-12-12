@@ -10,6 +10,9 @@ import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { EditItineraryItem } from "@/features/trips/EditItineraryItem";
 import { ItemFeedback } from "@/features/trips/ItemFeedback";
 import { TripList } from "@/features/trips/TripList";
+import { AddActivity } from "@/features/trips/AddActivity";
+import { HolidayAdvisories } from "@/features/trips/HolidayAdvisories";
+import { TripSnapshot } from "@/features/trips/TripSnapshot";
 import { TripSources } from "@/features/trips/TripSources";
 import { TripSectionTabs } from "@/features/trips/TripSectionTabs";
 import { demoTrip, useTripData } from "@/features/trips/useTripData";
@@ -188,11 +191,16 @@ export default function TripScreen() {
             setDay(savedDay);
             setNotice("Đã cập nhật hoạt động.");
             await itinerary.reload();
-          }} /> : <PreviewButton label={`Sửa hoạt động ${item.title}`} secondary onPress={() => setEditingItem(item.id)} />)}
+          }} /> : <View style={styles.row}>
+            <PreviewButton label={`Sửa hoạt động ${item.title}`} secondary onPress={() => setEditingItem(item.id)} />
+            {index > 0 && <Text accessibilityRole="button" accessibilityLabel={`Đưa ${item.title} lên trước`} style={local.move} onPress={() => void act(async () => { await tripRequest(`/trips/${trip.id}/itinerary/${item.id}`, "PATCH", { position: index - 1 }); await itinerary.reload(); })}>↑</Text>}
+            {index < dayItems.length - 1 && <Text accessibilityRole="button" accessibilityLabel={`Đưa ${item.title} xuống sau`} style={local.move} onPress={() => void act(async () => { await tripRequest(`/trips/${trip.id}/itinerary/${item.id}`, "PATCH", { position: index + 1 }); await itinerary.reload(); })}>↓</Text>}
+          </View>)}
           {!demoMode && <ItemFeedback tripId={trip.id} itemId={item.id} canWrite={trip.status === "planning"} />}
         </View>
       </View>)}
       {!itinerary.error && dayItems?.length === 0 && <View style={styles.card}><Text style={styles.detail}>Ngày này chưa có hoạt động.</Text></View>}
+      {!demoMode && trip.membershipRole === "owner" && trip.status === "planning" && !placeId && <AddActivity tripId={trip.id} dayIndex={activeDay} onAdded={async () => { setNotice("Đã thêm hoạt động."); await itinerary.reload(); }} />}
     </View>}
     {trip && <View style={styles.card}>
       <Text accessibilityRole="header" style={local.sectionTitle}>Thành viên</Text>
@@ -207,6 +215,8 @@ export default function TripScreen() {
       </View>)}
       {!demoMode && <PreviewButton label={trip.membershipRole === "owner" ? "Mời bạn và quản lý thành viên" : "Xem thành viên"} secondary onPress={() => router.push({ pathname: "/trip/members", params: { tripId: trip.id } })} />}
     </View>}
+    {trip && !demoMode && <TripSnapshot trip={trip} />}
+    {trip && !demoMode && <HolidayAdvisories tripId={trip.id} />}
     {trip && !demoMode && <TripSources key={trip.id} trip={trip} empty={itinerary.data?.length === 0} onApplied={itinerary.reload} />}
     {trip && demoMode && <>
       <View style={local.sectionHeader}>
@@ -248,6 +258,7 @@ export default function TripScreen() {
 }
 
 const local = StyleSheet.create({
+  move: { minWidth: 44, minHeight: 44, textAlign: "center", lineHeight: 44, fontSize: 20, fontWeight: "800", color: stitchColors.primaryDark, backgroundColor: stitchColors.high, borderRadius: 22, overflow: "hidden" },
   tripActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 18 },
   heroTitle: { color: stitchColors.card, fontSize: 30, lineHeight: 35, fontWeight: "800", letterSpacing: -0.5 },
   heroCaption: { color: stitchColors.mint, fontSize: 13, lineHeight: 19, fontWeight: "700" },
