@@ -67,12 +67,19 @@ export function SessionProvider({ children }: PropsWithChildren) {
     void writeStored("invite", token);
   }, []);
 
-  // Hết hạn khi app đang mở thì đăng xuất.
+  // Hết hạn khi app đang mở thì đăng xuất. setTimeout chỉ chờ được tối đa
+  // 2^31−1 ms (~24,8 ngày); quá mức đó nó chạy ngay, nên hẹn kiểm tra lại sau.
+  const [recheck, setRecheck] = useState(0);
   useEffect(() => {
     if (!session) return;
-    const timer = setTimeout(() => setSession(null), Math.max(0, Date.parse(session.expiresAt) - Date.now()));
+    const remaining = Date.parse(session.expiresAt) - Date.now();
+    const maxDelay = 2_147_483_647;
+    const timer = setTimeout(
+      () => (remaining > maxDelay ? setRecheck((n) => n + 1) : setSession(null)),
+      Math.max(0, Math.min(remaining, maxDelay)),
+    );
     return () => clearTimeout(timer);
-  }, [session, setSession]);
+  }, [session, setSession, recheck]);
 
   const requestOtp = useCallback((phone: string) => apiRequest<OtpRequest>("/auth/otp", { method: "POST", body: { phone } }), []);
 

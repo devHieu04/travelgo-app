@@ -109,7 +109,7 @@ export function PreviewLayout({ title, subtitle, backHref, backLabel, dismissBac
 
 export function PreviewButton({ label, onPress, secondary, disabled }: { label: string; onPress: () => void; secondary?: boolean; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={[previewStyles.button, secondary && previewStyles.secondary, disabled && previewStyles.disabled]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={[previewStyles.button, secondary && previewStyles.secondary, disabled && previewStyles.disabled]}>
       <Text style={[previewStyles.buttonLabel, secondary && previewStyles.secondaryLabel]}>{label}</Text>
     </Pressable>
   );
