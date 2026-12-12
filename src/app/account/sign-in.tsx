@@ -1,18 +1,16 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 
 import { accountContinuation } from "@/features/account/accountContinuation";
-import { testSignInEnabled } from "@/features/account/testAuthApi";
-import { TestSignIn } from "@/features/account/TestSignIn";
-import { useTestSession } from "@/features/account/TestSessionProvider";
-import { OtpPreview } from "@/features/stitch-preview/OtpPreview";
+import { PhoneOtpForm } from "@/features/account/PhoneOtpForm";
+import { useSession } from "@/features/account/SessionProvider";
 
 export default function SignInScreen() {
-  const { authenticated, pendingInvite } = useTestSession();
+  const { authenticated, pendingInvite } = useSession();
   const { destination } = accountContinuation(useLocalSearchParams());
 
-  if (testSignInEnabled && authenticated) {
-    return <Redirect href={pendingInvite ? "/trip" : destination ?? "/"} />;
+  if (authenticated) {
+    return <Redirect href={pendingInvite ? { pathname: "/invite/[token]", params: { token: pendingInvite } } : destination ?? "/"} />;
   }
 
-  return <OtpPreview testSignIn={<TestSignIn />} />;
+  return <PhoneOtpForm />;
 }

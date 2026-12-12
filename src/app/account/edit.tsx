@@ -3,26 +3,33 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { AccountField } from "@/features/account/AccountField";
-import { useTestProfile } from "@/features/account/useTestProfile";
-import { useTestSession } from "@/features/account/TestSessionProvider";
-import { testSignInEnabled } from "@/features/account/testAuthApi";
+import { useProfile } from "@/features/account/useProfile";
+import { useSession } from "@/features/account/SessionProvider";
 import { ProfileIdentity } from "@/features/account/ProfileIdentity";
 import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
+import { BANKS } from "@/lib/vietqr";
 
 export default function EditProfileScreen() {
   const { demo } = useLocalSearchParams<{ demo?: string }>();
   const demoMode = demo === "1";
   const router = useRouter();
-  const { authenticated, profile } = useTestSession();
-  const { value, error, retry } = useTestProfile();
+  const { authenticated, profile } = useSession();
+  const { value, error, retry } = useProfile();
   const [name, setName] = useState<string | undefined>(demoMode ? "Nguyễn An" : undefined);
   const [saveError, setSaveError] = useState<string>();
+  const [bankBin, setBankBin] = useState<string>();
+  const [accountNumber, setAccountNumber] = useState<string>();
+  const [accountName, setAccountName] = useState<string>();
+  const [bankError, setBankError] = useState<string>();
+  const bin = bankBin ?? value?.bank?.bin ?? "";
+  const number = accountNumber ?? value?.bank?.accountNumber ?? "";
+  const holder = accountName ?? value?.bank?.accountName ?? "";
   const [saving, setSaving] = useState(false);
   const backHref = demoMode ? "/account?demo=1" : "/account";
-  const identity = demoMode ? { id: "demo-profile", displayName: "Nguyễn An", avatarUrl: null } : value;
+  const identity = demoMode ? { id: "demo-profile", displayName: "Nguyễn An", phone: null, avatarUrl: null, bank: null } : value;
 
-  if (!authenticated && !demoMode) return <Redirect href={testSignInEnabled ? { pathname: "/account/sign-in", params: { next: "profileEdit" } } : "/account"} />;
+  if (!authenticated && !demoMode) return <Redirect href={{ pathname: "/account/sign-in", params: { next: "profileEdit" } }} />;
 
   async function save() {
     if (saving || (!value && !demoMode)) return;
@@ -31,13 +38,27 @@ export default function EditProfileScreen() {
       setSaveError("Họ và tên phải có từ 1 đến 100 ký tự.");
       return;
     }
+    // Tài khoản nhận tiền: để trống cả ba ô là xoá; điền thì phải đủ.
+    const filled = [bin, number.trim(), holder.trim()].filter(Boolean).length;
+    if (filled > 0 && filled < 3) {
+      setBankError("Chọn ngân hàng và nhập đủ số tài khoản, tên chủ tài khoản.");
+      return;
+    }
+    const bankChanged = bankBin !== undefined || accountNumber !== undefined || accountName !== undefined;
     setSaveError(undefined);
+    setBankError(undefined);
     setSaving(true);
     try {
-      if (!demoMode) await profile(displayName);
-      router.replace(backHref);
+      if (!demoMode) await profile({
+        displayName,
+        ...(bankChanged && { bank: filled === 3 ? { bin, accountNumber: number.replace(/\s/g, ""), accountName: holder.trim() } : null }),
+      });
+      if (router.canGoBack()) router.back();
+      else router.replace(backHref);
     } catch (failure) {
-      setSaveError(failure instanceof Error ? failure.message : "Chưa lưu được thay đổi.");
+      const message = failure instanceof Error ? failure.message : "Chưa lưu được thay đổi.";
+      if (/ngân hàng|tài khoản|BIN/i.test(message)) setBankError(message);
+      else setSaveError(message);
     } finally {
       setSaving(false);
     }
@@ -63,6 +84,18 @@ export default function EditProfileScreen() {
           <PreviewButton label="Thử tải lại hồ sơ" secondary onPress={retry} />
         </>}
       </View>
+      {(value || demoMode) && <View style={styles.card}>
+        <Text accessibilityRole="header" style={local.sectionTitle}>Tài khoản nhận tiền</Text>
+        <Text style={styles.detail}>Bạn cùng chuyến dùng để quét VietQR khi trả tiền cho bạn. TravelGo không chuyển tiền.</Text>
+        <Text style={styles.label}>Ngân hàng</Text>
+        <View style={local.banks}>
+          {BANKS.map((bank) => <PreviewButton key={bank.bin} label={bank.shortName} selected={bin === bank.bin} secondary={bin !== bank.bin} disabled={saving}
+            onPress={() => { setBankBin(bin === bank.bin ? "" : bank.bin); setBankError(undefined); }} />)}
+        </View>
+        <AccountField label="Số tài khoản" value={number} keyboardType="number-pad" maxLength={24} editable={!saving} onChangeText={(v) => { setAccountNumber(v); setBankError(undefined); }} />
+        <AccountField label="Tên chủ tài khoản" placeholder="NGUYEN VAN A" value={holder} autoCapitalize="characters" maxLength={50} editable={!saving} onChangeText={(v) => { setAccountName(v); setBankError(undefined); }} error={bankError} />
+        {!!value?.bank && <Text accessibilityRole="button" style={styles.link} onPress={() => { setBankBin(""); setAccountNumber(""); setAccountName(""); }}>Xoá tài khoản nhận tiền</Text>}
+      </View>}
       <View style={local.actions}>
         <InternalLink href={backHref} style={local.cancel}>Hủy</InternalLink>
         {identity && <View style={local.save}><PreviewButton label={saving ? "Đang lưu…" : "Lưu thay đổi"} disabled={saving} onPress={() => void save()} /></View>}
@@ -77,5 +110,6 @@ const local = StyleSheet.create({
   sectionTitle: { color: stitchColors.ink, fontSize: 20, fontWeight: "800" },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
   save: { flexGrow: 1, flexBasis: 145 },
+  banks: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   cancel: { textAlign: "center", minHeight: 44, paddingHorizontal: 18, paddingVertical: 12, color: stitchColors.primaryDark, backgroundColor: stitchColors.high, fontWeight: "700", borderRadius: 22, overflow: "hidden" },
 });

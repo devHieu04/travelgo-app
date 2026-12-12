@@ -1,12 +1,12 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 
-import type { TestProfile } from "./testAuthApi";
-import { useTestSession } from "./TestSessionProvider";
+import type { Profile } from "./SessionProvider";
+import { useSession } from "./SessionProvider";
 
-export function useTestProfile() {
-  const { authenticated, profile } = useTestSession();
-  const [snapshot, setSnapshot] = useState<{ source: typeof profile; value?: TestProfile; error?: string }>();
+export function useProfile() {
+  const { authenticated, profile } = useSession();
+  const [snapshot, setSnapshot] = useState<{ source: typeof profile; value?: Profile; error?: string }>();
   const requestVersion = useRef(0);
 
   const load = useCallback(async () => {

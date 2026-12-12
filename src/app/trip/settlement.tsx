@@ -1,63 +1,124 @@
+import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 
+import { useSession, type BankAccount } from "@/features/account/SessionProvider";
 import { PreviewButton, PreviewLayout, previewStyles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
-import { exampleAmount, exampleTotal, settlementExample } from "@/features/stitch-preview/settlementExample";
-import { SettlementParties, SettlementSummary } from "@/features/stitch-preview/SettlementSummary";
+import { TripPageState } from "@/features/trips/TripPageState";
+import { formatVnd, type Settlement, type TripDetail } from "@/features/trips/tripTypes";
+import { useTripData } from "@/features/trips/useTripData";
+import { newId } from "@/lib/id";
+import { bankName, buildVietQr, transferNote } from "@/lib/vietqr";
 
-type Detection = "waiting" | "detected" | "expired";
-
-const stateMessages: Record<Detection, string> = {
-  waiting: "Đang chờ nhận diện minh họa.",
-  detected: "Đã nhận diện giao dịch mẫu.",
-  expired: "Mã minh họa đã hết hạn.",
-};
-
+/**
+ * FE-09: VietQR chuyển khoản trả nợ cho người nhận. Người trả quét bằng app
+ * ngân hàng, chuyển xong thì bấm "Tôi đã chuyển khoản" để ghi vào sổ chi.
+ */
 export default function SettlementScreen() {
   const router = useRouter();
-  const { tripId } = useLocalSearchParams<{ tripId?: string }>();
-  const [detection, setDetection] = useState<Detection | null>(null);
-  const receipt = { pathname: "/trip/receipt" as const, params: tripId ? { tripId } : {} };
+  const params = useLocalSearchParams<{ tripId?: string; from?: string; to?: string; amount?: string }>();
+  const { tripId, from, to } = params;
+  const amount = Number(params.amount);
+  const { authenticated, tripRequest } = useSession();
+  const trip = useTripData<TripDetail>(tripId);
+  const [payee, setPayee] = useState<{ displayName: string; bank: BankAccount | null }>();
+  const [payeeError, setPayeeError] = useState<string>();
+  const [settlementId] = useState(newId);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const [copied, setCopied] = useState(false);
+  const backHref = tripId ? { pathname: "/trip/budget" as const, params: { tripId } } : ("/trips" as const);
+  const valid = !!tripId && !!from && !!to && Number.isSafeInteger(amount) && amount > 0;
+
+  useEffect(() => {
+    if (!valid || !authenticated) return;
+    let active = true;
+    tripRequest<{ displayName: string; bank: BankAccount | null }>(`/trips/${tripId}/members/${to}/payee`)
+      .then((value) => { if (active) setPayee(value); })
+      .catch((failure: unknown) => { if (active) setPayeeError(failure instanceof Error ? failure.message : "Chưa đọc được người nhận."); });
+    return () => { active = false; };
+  }, [valid, authenticated, tripId, to, tripRequest]);
+
+  const data = trip.data;
+  const nameOf = (id?: string) => data?.members.find((m) => m.id === id)?.displayName ?? "Thành viên";
+  const me = data?.currentMemberId;
+  const canRecord = data && (data.membershipRole === "owner" || me === from || me === to);
+  const note = `TG ${nameOf(from)} tra ${nameOf(to)}`;
+  const qr = payee?.bank && valid ? buildVietQr({ bin: payee.bank.bin, accountNumber: payee.bank.accountNumber, amount, note }) : undefined;
+
+  async function confirmPaid() {
+    if (!valid || busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const saved = await tripRequest<Settlement>(`/trips/${tripId}/settlements`, "POST", {
+        id: settlementId, fromMemberId: from, toMemberId: to, amount, note: payee?.bank ? "Chuyển khoản VietQR" : "Đã trả",
+      });
+      router.replace({ pathname: "/trip/receipt", params: { tripId: tripId!, settlementId: saved.id } });
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Chưa ghi nhận được.");
+      setBusy(false);
+    }
+  }
 
   return (
-    <PreviewLayout title="Quét mã VietQR chuyển khoản" subtitle={settlementExample.trip} backHref={tripId ? { pathname: "/trip/budget", params: { tripId } } : "/"} backLabel={tripId ? "Quay lại" : "Trang chủ"} dismissBack presentation="payment" notice="Thanh toán minh họa">
-      <View style={styles.total}>
-        <Text style={previewStyles.detail}>Tổng quyết toán</Text>
-        <Text style={styles.amount}>{exampleAmount(exampleTotal)}</Text>
-      </View>
-      {detection && <View style={detection === "expired" ? previewStyles.errorBanner : previewStyles.successBanner}>
-        <Text accessibilityRole="alert" style={detection === "expired" ? previewStyles.error : previewStyles.success}>{stateMessages[detection]}</Text>
-      </View>}
-      <View style={[previewStyles.card, styles.qrCard]}>
-        <Text accessibilityRole="header" style={previewStyles.label}>VietQR minh họa</Text>
-        <Image accessibilityLabel="Mã QR minh họa, không dùng để thanh toán" source={require("../../../assets/images/settlement-example-qr.png")} style={styles.qr} />
-        <Text style={previewStyles.caption}>Mã mẫu không dùng để thanh toán.</Text>
-      </View>
-      <SettlementParties />
-      <SettlementSummary />
-      <View style={previewStyles.card}>
-        {detection === null ? <>
-          <PreviewButton label="Mở biên lai minh họa" onPress={() => router.push(receipt)} />
-          <PreviewButton label="Mô phỏng nhận diện chuyển khoản" secondary onPress={() => setDetection("waiting")} />
-        </> : <>
-          {detection === "waiting" && <>
-            <PreviewButton label="Mô phỏng nhận diện thành công" onPress={() => setDetection("detected")} />
-            <PreviewButton label="Mô phỏng mã hết hạn" secondary onPress={() => setDetection("expired")} />
+    <PreviewLayout title="Quét mã VietQR chuyển khoản" subtitle={data?.title ?? "Quyết toán"} backHref={backHref} backLabel="Về sổ chi" presentation="payment">
+      <TripPageState authenticated={authenticated} tripId={tripId} screen="budget" loading={trip.loading} error={trip.error} reload={() => void trip.reload()} />
+      {!valid && <Text accessibilityRole="alert" style={previewStyles.error}>Thiếu thông tin khoản cần trả. Mở lại từ sổ chi.</Text>}
+      {valid && data && <>
+        <View style={styles.total}>
+          <Text style={previewStyles.detail}>{nameOf(from)} trả {nameOf(to)}</Text>
+          <Text style={styles.amount}>{formatVnd(amount)}</Text>
+        </View>
+        <View style={[previewStyles.card, styles.qrCard]}>
+          {payeeError && <Text accessibilityRole="alert" style={previewStyles.error}>{payeeError}</Text>}
+          {!payee && !payeeError && <Text style={previewStyles.text}>Đang tải tài khoản người nhận…</Text>}
+          {payee && !payee.bank && <>
+            <Text style={previewStyles.label}>{payee.displayName} chưa thêm tài khoản nhận tiền</Text>
+            <Text style={previewStyles.detail}>Nhờ {payee.displayName} thêm ngân hàng ở Tài khoản › Sửa hồ sơ, hoặc chuyển theo cách khác rồi bấm “Tôi đã chuyển khoản”.</Text>
+            {me === to && <InternalLink href="/account/edit" style={previewStyles.link}>Thêm tài khoản nhận tiền của bạn ›</InternalLink>}
           </>}
-          {detection === "detected" && <InternalLink href={receipt} style={previewStyles.link}>Xem biên lai minh họa</InternalLink>}
-          {detection === "expired" && <PreviewButton label="Thử lại mô phỏng" onPress={() => setDetection("waiting")} />}
-          <PreviewButton label="Quay lại mã minh họa" secondary onPress={() => setDetection(null)} />
-        </>}
-      </View>
+          {qr && payee?.bank && <>
+            <Text accessibilityRole="header" style={previewStyles.label}>Quét bằng app ngân hàng</Text>
+            <View style={styles.qrFrame} accessible accessibilityLabel={`Mã VietQR chuyển ${formatVnd(amount)} cho ${payee.bank.accountName}`}>
+              <QRCode value={qr} size={216} />
+            </View>
+            <View style={styles.info}>
+              <Row label="Ngân hàng" value={bankName(payee.bank.bin)} />
+              <Row label="Số tài khoản" value={payee.bank.accountNumber} />
+              <Row label="Chủ tài khoản" value={payee.bank.accountName} />
+              <Row label="Nội dung" value={transferNote(note)} />
+            </View>
+            <PreviewButton label={copied ? "Đã sao chép số tài khoản" : "Sao chép số tài khoản"} secondary onPress={() => { void Clipboard.setStringAsync(payee.bank!.accountNumber); setCopied(true); }} />
+          </>}
+        </View>
+        <View style={previewStyles.card}>
+          <Text style={previewStyles.detail}>TravelGo không thực hiện chuyển tiền và không kiểm tra giao dịch với ngân hàng. Sau khi chuyển xong, bấm xác nhận để ghi vào sổ chi của nhóm.</Text>
+          {canRecord
+            ? <PreviewButton label={busy ? "Đang ghi nhận…" : "Tôi đã chuyển khoản"} disabled={busy} onPress={() => void confirmPaid()} />
+            : <Text style={previewStyles.text}>Chỉ {nameOf(from)}, {nameOf(to)} hoặc chủ chuyến ghi nhận được khoản này.</Text>}
+          {error && <Text accessibilityRole="alert" style={previewStyles.error}>{error}</Text>}
+        </View>
+      </>}
     </PreviewLayout>
   );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return <View style={styles.row}>
+    <Text style={previewStyles.detail}>{label}</Text>
+    <Text selectable style={previewStyles.label}>{value}</Text>
+  </View>;
 }
 
 const styles = StyleSheet.create({
   amount: { color: "#006259", fontSize: 38, fontWeight: "800", textAlign: "center" },
   total: { alignItems: "center", gap: 4, padding: 16, borderRadius: 22, backgroundColor: stitchColors.mint },
   qrCard: { alignItems: "center", paddingVertical: 22, backgroundColor: "#f6f6ff" },
-  qr: { width: 228, height: 228, borderRadius: 18, backgroundColor: "white", padding: 10 },
+  qrFrame: { padding: 12, borderRadius: 18, backgroundColor: "white" },
+  info: { alignSelf: "stretch", gap: 8 },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: 12, flexWrap: "wrap" },
 });

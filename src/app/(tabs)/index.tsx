@@ -2,16 +2,15 @@ import { Link } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { testSignInEnabled } from "@/features/account/testAuthApi";
-import { useTestProfile } from "@/features/account/useTestProfile";
-import { useTestSession } from "@/features/account/TestSessionProvider";
-import { previewStyles as styles, StitchTabs, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { useProfile } from "@/features/account/useProfile";
+import { useSession } from "@/features/account/SessionProvider";
+import { previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { ScenicCover } from "@/features/stitch-preview/ScenicCover";
 import { TripList } from "@/features/trips/TripList";
 
 export default function Index() {
-  const { authenticated } = useTestSession();
-  const { value: profile } = useTestProfile();
+  const { authenticated } = useSession();
+  const { value: profile } = useProfile();
 
   const discovery = <ScenicCover photo prominent={!authenticated}>
     <Text style={local.spot}>Bãi biển Mỹ Khê · Đà Nẵng</Text>
@@ -23,7 +22,7 @@ export default function Index() {
     <View style={styles.topBar}>
       <View style={local.header}>
         <Text accessibilityRole="header" style={local.brand}>TravelGo</Text>
-        <Link href={!authenticated && testSignInEnabled ? { pathname: "/account/sign-in", params: { authFrom: "home" } } : "/account"} style={local.profile}>{!authenticated && testSignInEnabled ? "Đăng nhập" : "Tài khoản"}</Link>
+        <Link href={!authenticated ? { pathname: "/account/sign-in", params: { authFrom: "home" } } : "/account"} style={local.profile}>{!authenticated ? "Đăng nhập" : "Tài khoản"}</Link>
       </View>
     </View>
     <ScrollView contentContainerStyle={styles.page}>
@@ -51,7 +50,6 @@ export default function Index() {
         <Link href="/favorites" accessibilityLabel="Mở địa điểm đã lưu" style={styles.link}>Mở <Text aria-hidden>›</Text></Link>
       </View>
     </ScrollView>
-    <StitchTabs active="home" />
   </SafeAreaView>;
 }
 

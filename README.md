@@ -16,6 +16,18 @@ cp .env.example .env   # sửa EXPO_PUBLIC_API_URL nếu API không chạy ở l
 yarn start             # rồi bấm i (iOS), a (Android) hoặc quét QR bằng Expo Go
 ```
 
+Đăng nhập bằng số điện thoại. Khi API chạy với `SMS_PROVIDER=log`, mã OTP in ra log của API (dòng `[dev] Mã OTP cho …`).
+
+Máy ảo iOS dùng được `localhost`; máy ảo Android dùng `http://10.0.2.2:3000`; điện thoại thật dùng IP LAN của máy chạy API.
+
+### Biến môi trường
+
+| Biến | Ý nghĩa |
+|---|---|
+| `EXPO_PUBLIC_API_URL` | Địa chỉ travelgo-api. Bắt buộc; ngoài localhost / IP LAN khi phát triển thì phải là HTTPS |
+| `EXPO_PUBLIC_INVITE_BASE_URL` | Gốc của link mời gửi qua Zalo/Messenger (mặc định `<API>/i`, trang này mở app bằng `travelgo://invite/<token>`) |
+| `EXPO_PUBLIC_FAVORITES_DEMO` | `1` để mở danh mục mẫu khi nghiệm thu Yêu thích; bản phát hành không bật |
+
 ## Lệnh
 
 | Lệnh | Việc |
@@ -31,11 +43,17 @@ Thêm thư viện bằng `npx expo install <tên>` để lấy đúng phiên b�
 ## Cấu trúc
 
 ```
-src/app/       màn hình và layout (Expo Router); mỗi file là một route
-assets/        icon, splash
+src/app/              màn hình và layout (Expo Router); mỗi file là một route
+  (tabs)/             Tổng quan, Chuyến đi, Địa điểm, Yêu thích, Tài khoản
+  trip/               lịch trình, thành viên, sổ chi, VietQR, biên lai, hành lý
+  invite/[token].tsx  mở link mời
+  account/            đăng nhập, đăng ký, sửa hồ sơ
+src/features/         component và hook theo tính năng (account, trips, places, favorites)
+src/lib/              gọi API, tiền và ngày (VND, DD/MM/YYYY), VietQR
+assets/               icon, splash
 ```
 
-Code không phải màn hình (component, hook, gọi API) đặt trong `src/` nhưng ngoài `src/app/`.
+Phiên đăng nhập lưu bằng `expo-secure-store` (web: `localStorage`). Mã VietQR tạo trên máy theo chuẩn NAPAS/EMVCo từ tài khoản nhận tiền của người nhận; TravelGo không chuyển tiền và không kiểm tra giao dịch với ngân hàng.
 
 ## Tài liệu dự án
 

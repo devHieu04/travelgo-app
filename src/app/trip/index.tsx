@@ -1,10 +1,8 @@
-import * as Linking from "expo-linking";
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { testSignInEnabled } from "@/features/account/testAuthApi";
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import { listDestinations } from "@/features/places/catalogueApi";
 import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { ScenicCover } from "@/features/stitch-preview/ScenicCover";
@@ -12,10 +10,13 @@ import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { EditItineraryItem } from "@/features/trips/EditItineraryItem";
 import { ItemFeedback } from "@/features/trips/ItemFeedback";
 import { TripList } from "@/features/trips/TripList";
+import { AddActivity } from "@/features/trips/AddActivity";
+import { HolidayAdvisories } from "@/features/trips/HolidayAdvisories";
+import { TripSnapshot } from "@/features/trips/TripSnapshot";
 import { TripSources } from "@/features/trips/TripSources";
 import { TripSectionTabs } from "@/features/trips/TripSectionTabs";
 import { demoTrip, useTripData } from "@/features/trips/useTripData";
-import { formatVnd, type ItineraryItem, type TripDetail, type TripInvite } from "@/features/trips/tripTypes";
+import { formatVnd, type ItineraryItem, type TripDetail } from "@/features/trips/tripTypes";
 
 const statusLabels: Record<TripDetail["status"], string> = { planning: "Đang lên kế hoạch", finalized: "Đã chốt", cancelled: "Đã hủy" };
 
@@ -62,9 +63,8 @@ export default function TripScreen() {
   const placeId = typeof params.placeId === "string" ? params.placeId : undefined;
   const fromPlace = params.fromPlace === "catalogue" || params.fromPlace === "detail" ? params.fromPlace : undefined;
   const demoMode = tripId === "demo";
-  const { authenticated, tripRequest, pendingInvite, setPendingInvite } = useTestSession();
+  const { authenticated, tripRequest, pendingInvite, setPendingInvite } = useSession();
   const [state, setState] = useState<{ source: typeof tripRequest; id: string; trip?: TripDetail; error?: string }>();
-  const [issued, setIssued] = useState<{ source: typeof tripRequest; tripId: string; invite: TripInvite }>();
   const [notice, setNotice] = useState<string>();
   const [actionError, setActionError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -73,10 +73,10 @@ export default function TripScreen() {
   const itinerary = useTripData<ItineraryItem[]>(tripId, "/itinerary");
 
   useEffect(() => {
-    if (!received || !testSignInEnabled) return;
-    setPendingInvite(received);
-    router.replace(authenticated ? "/trip" : "/account/sign-in");
-  }, [authenticated, received, router, setPendingInvite]);
+    if (!received) return;
+    // Link cũ dạng /trip?invite=…: chuyển sang màn xem trước lời mời.
+    router.replace({ pathname: "/invite/[token]", params: { token: received } });
+  }, [received, router]);
 
   const loadTrip = useCallback(async (isActive: () => boolean) => {
     if (!authenticated || !tripId) return;
@@ -98,8 +98,6 @@ export default function TripScreen() {
   const trip = demoMode ? demoTrip : current?.trip;
   const activeDay = trip && day > trip.daysCount ? 1 : day;
   const dayItems = itinerary.data?.filter(({ dayIndex }) => dayIndex === activeDay);
-  const currentInvite = issued?.source === tripRequest && issued.tripId === tripId ? issued.invite : undefined;
-  const inviteUrl = currentInvite ? Linking.createURL("/trip", { queryParams: { invite: currentInvite.token } }) : undefined;
   const choosingPlace = !demoMode && !!placeId;
   const placeParams = placeId ? { placeId, ...(fromPlace && { fromPlace }) } : {};
   const fromHome = params.tripFrom === "home";
@@ -132,37 +130,27 @@ export default function TripScreen() {
     }
   }
 
-  function issue(targetMemberId?: string) {
-    if (!trip) return;
-    void act(async () => {
-      const invite = await tripRequest<TripInvite>(`/trips/${trip.id}/invites`, "POST", targetMemberId ? { targetMemberId } : {});
-      setIssued({ source: tripRequest, tripId: trip.id, invite });
-      setNotice("Đã tạo lời mời.");
-    });
-  }
-
   return <PreviewLayout title={trip ? "Lịch trình" : "Chuyến đi"} subtitle="Chuyến đi và lời mời của bạn"
-    backHref={backHref} backLabel={backLabel} dismissBack={choosingPlace || demoMode} onBack={pendingInvite ? () => setPendingInvite(null) : undefined} notice={authenticated ? "Tài khoản thử nghiệm" : "Chế độ khách"} tripId={tripId} tab="trip"
+    backHref={backHref} backLabel={backLabel} dismissBack={choosingPlace || demoMode} onBack={pendingInvite ? () => setPendingInvite(null) : undefined} notice={authenticated ? undefined : "Chế độ khách"}
     hero={trip && <TripHero trip={trip} />}>
     {trip && <TripSectionTabs tripId={trip.id} active="itinerary" />}
+    {trip && !demoMode && <View style={local.tripActions}>
+      <InternalLink href={{ pathname: "/trip/members", params: { tripId: trip.id } }} style={styles.link}>Thành viên ({trip.members.length}) ›</InternalLink>
+      {trip.membershipRole === "owner" && <InternalLink href={{ pathname: "/trip/edit", params: { tripId: trip.id } }} style={styles.link}>Sửa chuyến ›</InternalLink>}
+      {trip.status !== "planning" && <Text style={styles.badge}>{trip.status === "finalized" ? "Đã chốt lịch trình" : "Đã huỷ"}</Text>}
+    </View>}
     {notice && <View style={styles.successBanner}>
       <Text accessibilityRole="alert" style={styles.success}>{notice}</Text>
       <Text accessibilityRole="button" style={styles.link} onPress={() => setNotice(undefined)}>Đóng thông báo</Text>
     </View>}
     {!authenticated && !demoMode && <View style={styles.card}>
-      <Text style={styles.text}>{testSignInEnabled ? "Đăng nhập bằng tài khoản thử nghiệm để mở chuyến đi." : "Chuyến đi riêng tư cần phiên kiểm thử."}</Text>
-      {testSignInEnabled && <InternalLink href={{ pathname: "/account/sign-in", params: { next: "trip", ...(tripId && { tripId }), ...placeParams } }} style={styles.link}>Mở đăng nhập</InternalLink>}
+      <Text style={styles.text}>Đăng nhập để mở chuyến đi.</Text>
+      {<InternalLink href={{ pathname: "/account/sign-in", params: { next: "trip", ...(tripId && { tripId }), ...placeParams } }} style={styles.link}>Mở đăng nhập</InternalLink>}
     </View>}
-    {authenticated && !demoMode && pendingInvite && <View style={styles.card}>
-      <Text style={styles.label}>Lời mời tham gia chuyến</Text>
-      <PreviewButton label="Chấp nhận lời mời" disabled={busy} onPress={() => void act(async () => {
-        const result = await tripRequest<{ tripId: string }>("/invites/accept", "POST", { token: pendingInvite });
-        setPendingInvite(null);
-        router.setParams({ tripId: result.tripId, placeId: undefined });
-        setNotice("Đã tham gia chuyến đi.");
-      })} />
-      <PreviewButton label="Hủy lời mời đang mở" secondary disabled={busy} onPress={() => { setPendingInvite(null); setActionError(undefined); }} />
-      {actionError && <Text accessibilityRole="alert" style={styles.error}>{actionError}</Text>}
+    {authenticated && !demoMode && pendingInvite && !tripId && <View style={styles.card}>
+      <Text style={styles.label}>Bạn có một lời mời đang chờ</Text>
+      <PreviewButton label="Mở lời mời" onPress={() => router.push({ pathname: "/invite/[token]", params: { token: pendingInvite } })} />
+      <PreviewButton label="Bỏ qua lời mời" secondary onPress={() => setPendingInvite(null)} />
     </View>}
     {authenticated && !tripId && !pendingInvite && <TripList placeId={placeId} fromPlace={fromPlace} />}
     {!demoMode && authenticated && tripId && !current && <Text style={styles.text}>Đang tải chuyến đi…</Text>}
@@ -203,11 +191,16 @@ export default function TripScreen() {
             setDay(savedDay);
             setNotice("Đã cập nhật hoạt động.");
             await itinerary.reload();
-          }} /> : <PreviewButton label={`Sửa hoạt động ${item.title}`} secondary onPress={() => setEditingItem(item.id)} />)}
+          }} /> : <View style={styles.row}>
+            <PreviewButton label={`Sửa hoạt động ${item.title}`} secondary onPress={() => setEditingItem(item.id)} />
+            {index > 0 && <Text accessibilityRole="button" accessibilityLabel={`Đưa ${item.title} lên trước`} style={local.move} onPress={() => void act(async () => { await tripRequest(`/trips/${trip.id}/itinerary/${item.id}`, "PATCH", { position: index - 1 }); await itinerary.reload(); })}>↑</Text>}
+            {index < dayItems.length - 1 && <Text accessibilityRole="button" accessibilityLabel={`Đưa ${item.title} xuống sau`} style={local.move} onPress={() => void act(async () => { await tripRequest(`/trips/${trip.id}/itinerary/${item.id}`, "PATCH", { position: index + 1 }); await itinerary.reload(); })}>↓</Text>}
+          </View>)}
           {!demoMode && <ItemFeedback tripId={trip.id} itemId={item.id} canWrite={trip.status === "planning"} />}
         </View>
       </View>)}
       {!itinerary.error && dayItems?.length === 0 && <View style={styles.card}><Text style={styles.detail}>Ngày này chưa có hoạt động.</Text></View>}
+      {!demoMode && trip.membershipRole === "owner" && trip.status === "planning" && !placeId && <AddActivity tripId={trip.id} dayIndex={activeDay} onAdded={async () => { setNotice("Đã thêm hoạt động."); await itinerary.reload(); }} />}
     </View>}
     {trip && <View style={styles.card}>
       <Text accessibilityRole="header" style={local.sectionTitle}>Thành viên</Text>
@@ -219,21 +212,11 @@ export default function TripScreen() {
             <Text style={styles.detail}>{member.role === "owner" ? "Chủ chuyến" : !member.joined ? "Chưa nhận lời mời" : "Thành viên"}</Text>
           </View>
         </View>
-        {!demoMode && trip.membershipRole === "owner" && !member.joined && trip.status !== "cancelled" && <PreviewButton label={`Tạo link riêng cho ${member.displayName}`} onPress={() => issue(member.id)} disabled={busy} secondary />}
       </View>)}
-      {!demoMode && trip.membershipRole === "owner" && trip.status !== "cancelled" && <PreviewButton label="Tạo link mời chung" onPress={() => issue()} disabled={busy} />}
+      {!demoMode && <PreviewButton label={trip.membershipRole === "owner" ? "Mời bạn và quản lý thành viên" : "Xem thành viên"} secondary onPress={() => router.push({ pathname: "/trip/members", params: { tripId: trip.id } })} />}
     </View>}
-    {trip && currentInvite && inviteUrl && <View style={styles.card}>
-      <Text style={styles.label}>Link mời</Text>
-      <Text selectable style={styles.text}>{inviteUrl}</Text>
-      <Text style={styles.detail}>Hết hạn {new Date(currentInvite.expiresAt).toLocaleString("vi-VN")}</Text>
-      {Platform.OS !== "web" && <PreviewButton label="Chia sẻ lời mời" secondary onPress={() => void act(async () => { await Share.share({ message: inviteUrl }); })} />}
-      <PreviewButton label="Thu hồi link này" secondary disabled={busy} onPress={() => void act(async () => {
-        await tripRequest(`/trips/${trip.id}/invites/${currentInvite.id}`, "DELETE");
-        setIssued(undefined);
-        setNotice("Đã thu hồi lời mời.");
-      })} />
-    </View>}
+    {trip && !demoMode && <TripSnapshot trip={trip} />}
+    {trip && !demoMode && <HolidayAdvisories tripId={trip.id} />}
     {trip && !demoMode && <TripSources key={trip.id} trip={trip} empty={itinerary.data?.length === 0} onApplied={itinerary.reload} />}
     {trip && demoMode && <>
       <View style={local.sectionHeader}>
@@ -275,6 +258,8 @@ export default function TripScreen() {
 }
 
 const local = StyleSheet.create({
+  move: { minWidth: 44, minHeight: 44, textAlign: "center", lineHeight: 44, fontSize: 20, fontWeight: "800", color: stitchColors.primaryDark, backgroundColor: stitchColors.high, borderRadius: 22, overflow: "hidden" },
+  tripActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 18 },
   heroTitle: { color: stitchColors.card, fontSize: 30, lineHeight: 35, fontWeight: "800", letterSpacing: -0.5 },
   heroCaption: { color: stitchColors.mint, fontSize: 13, lineHeight: 19, fontWeight: "700" },
   heroTag: { alignSelf: "flex-start", color: stitchColors.primaryDark, backgroundColor: stitchColors.mint, overflow: "hidden", borderRadius: 15, paddingHorizontal: 10, paddingVertical: 5, fontSize: 11, fontWeight: "800", textTransform: "uppercase" },

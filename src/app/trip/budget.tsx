@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import { PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { expenseCategories, formatExpenseDate } from "@/features/trips/expensePresentation";
@@ -10,8 +10,9 @@ import { HolidayAdvisories } from "@/features/trips/HolidayAdvisories";
 import { TripBudgetOverview } from "@/features/trips/TripBudgetOverview";
 import { TripPageState } from "@/features/trips/TripPageState";
 import { TripSectionTabs } from "@/features/trips/TripSectionTabs";
-import { formatVnd, type Budget, type Expense, type TripDetail } from "@/features/trips/tripTypes";
+import { formatVnd, type Budget, type Expense, type Settlement, type TripDetail } from "@/features/trips/tripTypes";
 import { useTripData } from "@/features/trips/useTripData";
+import { newId } from "@/lib/id";
 
 function suggestedTransfers(balances: Budget["balances"]) {
   const lenders = balances.filter(({ balance }) => balance > 0).map((row) => ({ ...row })).sort((a, b) => b.balance - a.balance);
@@ -97,7 +98,8 @@ function ExpenseLedger({ expenses, trip, name }: { expenses: Expense[]; trip?: T
         {expense.shares.map((share) => <View key={share.memberId} style={local.spread}>
           <Text style={styles.detail}>{name(share.memberId)}</Text><Text style={styles.label}>{formatVnd(share.amount)}</Text>
         </View>)}
-        {trip && trip.status !== "cancelled" && <InternalLink href={{ pathname: "/trip/expense", params: { tripId: trip.id, expenseId: expense.id } }} style={styles.link}>Sửa {expense.title}</InternalLink>}
+        {trip && trip.status !== "cancelled" && (trip.membershipRole === "owner" || expense.createdByMemberId === trip.currentMemberId) && <InternalLink href={{ pathname: "/trip/expense", params: { tripId: trip.id, expenseId: expense.id } }} style={styles.link}>Sửa hoặc xoá {expense.title}</InternalLink>}
+        {expense.note && <Text style={styles.detail}>{expense.note}</Text>}
       </View>;
     })}
   </View>;
@@ -105,7 +107,7 @@ function ExpenseLedger({ expenses, trip, name }: { expenses: Expense[]; trip?: T
 
 export default function BudgetScreen() {
   const { tripId, saved } = useLocalSearchParams<{ tripId?: string; saved?: string }>();
-  const { authenticated } = useTestSession();
+  const { authenticated } = useSession();
   const tripData = useTripData<TripDetail>(tripId);
   const trip = tripData.data;
   const budget = useTripData<Budget>(tripId, "/budget");
@@ -114,20 +116,56 @@ export default function BudgetScreen() {
   const fullySettled = settled && budget.data?.balances.every(({ balance }) => balance === 0);
   const readError = tripData.error ?? budget.error ?? expenses.error;
   const loading = tripData.loading || budget.loading || expenses.loading;
-  const transfers = budget.data ? suggestedTransfers(budget.data.balances) : [];
+  const { tripRequest } = useSession();
+  const history = useTripData<Settlement[]>(tripId, "/settlements");
+  const [justSettled, setJustSettled] = useState<number>();
+  const [settleError, setSettleError] = useState<string>();
+  const nameById = (id: string) => budget.data?.balances.find((b) => b.memberId === id)?.displayName ?? "Thành viên";
+  const transfers = budget.data
+    ? budget.data.suggestedTransfers?.map((t) => ({ from: nameById(t.fromMemberId), to: nameById(t.toMemberId), fromId: t.fromMemberId, toId: t.toMemberId, amount: t.amount })) ?? suggestedTransfers(budget.data.balances)
+    : [];
+
+  async function refreshLedger() {
+    await Promise.all([budget.reload(), history.reload()]);
+  }
+
+  async function markPaid(row: { fromId: string; toId: string; amount: number }) {
+    if (!tripId) return;
+    setSettleError(undefined);
+    setJustSettled(undefined);
+    try {
+      await tripRequest(`/trips/${tripId}/settlements`, "POST", { id: newId(), fromMemberId: row.fromId, toMemberId: row.toId, amount: row.amount });
+      setJustSettled(row.amount);
+      await refreshLedger();
+    } catch (failure) {
+      setSettleError(failure instanceof Error ? failure.message : "Chưa ghi nhận được khoản trả.");
+    }
+  }
+
+  async function undo(settlementId: string) {
+    if (!tripId) return;
+    setSettleError(undefined);
+    setJustSettled(undefined);
+    try {
+      await tripRequest(`/trips/${tripId}/settlements/${settlementId}`, "DELETE");
+      await refreshLedger();
+    } catch (failure) {
+      setSettleError(failure instanceof Error ? failure.message : "Chưa hoàn tác được.");
+    }
+  }
   const names = new Map(budget.data?.balances.map(({ memberId, displayName }) => [memberId, displayName]));
   const name = (id: string) => names.get(id) ?? trip?.members.find((member) => member.id === id)?.displayName ?? "Thành viên";
   const paidBy = new Map<string, number>();
   for (const expense of expenses.data ?? []) paidBy.set(expense.paidByMemberId, (paidBy.get(expense.paidByMemberId) ?? 0) + expense.amount);
 
-  return <PreviewLayout title="Ngân sách và chia tiền" subtitle="Theo dõi ngân sách và chi phí của chuyến đi" backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Quay lại" tab="budget" tripId={tripId}
+  return <PreviewLayout title="Ngân sách và chia tiền" subtitle="Theo dõi ngân sách và chi phí của chuyến đi" backHref={tripId ? { pathname: "/trip", params: { tripId } } : "/trip"} backLabel="Quay lại"
     hero={trip && <View style={local.tripHeading}>
       <Text style={styles.badge}>{trip.daysCount} ngày{trip.startDate ? ` · ${trip.startDate.split("-").reverse().join("/")}` : ""}</Text>
       <Text accessibilityRole="header" style={local.sectionTitle}>{trip.title}</Text>
       <Text style={styles.detail}>{trip.members.length} thành viên{trip.members.length > 0 ? `: ${trip.members.map(({ displayName }) => displayName).join(", ")}` : ""}</Text>
     </View>}>
     {trip && <TripSectionTabs tripId={trip.id} active="budget" />}
-    <TripPageState screen="budget" authenticated={authenticated} tripId={tripId} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), budget.reload(), expenses.reload()])} />
+    <TripPageState screen="budget" tripId={tripId} authenticated={authenticated} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), budget.reload(), expenses.reload()])} />
     {!!saved && expenses.data?.some(({ id }) => id === saved) && <View style={styles.successBanner}><Text accessibilityRole="alert" style={styles.success}>Đã lưu khoản chi.</Text></View>}
     {!!saved && (budget.error || expenses.error) && <Text style={styles.detail}>Khoản chi đã được ghi. Chưa tải lại được đầy đủ sổ chi.</Text>}
     {budget.data && tripId && <>
@@ -154,12 +192,39 @@ export default function BudgetScreen() {
           <Text style={[local.balance, row.balance < 0 && local.negative]}>{row.balance === 0 ? "Cân bằng" : row.balance > 0 ? `Được nhận ${formatVnd(row.balance)}` : `Cần trả ${formatVnd(-row.balance)}`}</Text>
           {row.settledPaid > 0 && <Text style={styles.detail}>Khoản trả đã ghi nhận · {formatVnd(row.settledPaid)}</Text>}
         </View>)}</View>
-        <View style={local.transfer}>
-          {transfers.map((row) => <View key={`${row.fromId}:${row.toId}`} style={local.spread}>
-            <Text style={styles.text}>{row.from} trả {row.to}</Text><Text style={local.balance}>{formatVnd(row.amount)}</Text>
-          </View>)}
-          <InternalLink href={{ pathname: "/trip/settlement", params: { tripId } }} style={local.secondaryAction}>Trả VietQR · Minh họa</InternalLink>
-        </View>
+        {transfers.length > 0 && <View style={local.transfer}>
+          <Text style={styles.label}>Cách trả ít lần chuyển nhất</Text>
+          {transfers.map((row) => {
+            const canRecord = trip && trip.status !== "cancelled" && (trip.membershipRole === "owner" || trip.currentMemberId === row.fromId || trip.currentMemberId === row.toId);
+            return <View key={`${row.fromId}:${row.toId}`} style={local.transferRow}>
+              <View style={local.spread}>
+                <Text style={styles.text}>{row.from} trả {row.to}</Text><Text style={local.balance}>{formatVnd(row.amount)}</Text>
+              </View>
+              {canRecord && <View style={styles.row}>
+                <InternalLink href={{ pathname: "/trip/settlement", params: { tripId, from: row.fromId, to: row.toId, amount: String(row.amount) } }} style={local.secondaryAction}>Trả bằng VietQR</InternalLink>
+                <Text accessibilityRole="button" style={styles.link} onPress={() => void markPaid(row)}>Đánh dấu đã trả</Text>
+              </View>}
+            </View>;
+          })}
+        </View>}
+        {justSettled && <View style={styles.successBanner}><Text accessibilityRole="alert" style={styles.success}>Đã ghi nhận khoản trả {formatVnd(justSettled)}.</Text></View>}
+        {settleError && <Text accessibilityRole="alert" style={styles.error}>{settleError}</Text>}
+        {!!history.data?.length && <View style={local.transfer}>
+          <Text style={styles.label}>Đã chuyển khoản</Text>
+          {history.data.map((row) => {
+            const canUndo = trip && (trip.membershipRole === "owner" || [row.fromMemberId, row.toMemberId, row.createdByMemberId].includes(trip.currentMemberId ?? ""));
+            return <View key={row.id} style={local.transferRow}>
+              <View style={local.spread}>
+                <Text style={styles.text}>{name(row.fromMemberId)} → {name(row.toMemberId)}</Text><Text style={local.balance}>{formatVnd(row.amount)}</Text>
+              </View>
+              <View style={styles.row}>
+                <Text style={styles.detail}>{new Date(row.settledAt).toLocaleDateString("vi-VN")}</Text>
+                <InternalLink href={{ pathname: "/trip/receipt", params: { tripId, settlementId: row.id } }} style={styles.link}>Biên lai</InternalLink>
+                {canUndo && <Text accessibilityRole="button" style={[styles.link, local.undo]} onPress={() => void undo(row.id)}>Hoàn tác</Text>}
+              </View>
+            </View>;
+          })}
+        </View>}
       </View>
       <HolidayAdvisories tripId={tripId} />
     </>}
@@ -185,6 +250,8 @@ const local = StyleSheet.create({
   memberName: { flex: 1, color: stitchColors.ink, fontSize: 14, fontWeight: "700" },
   initials: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: stitchColors.mint },
   transfer: { padding: 12, borderRadius: 18, backgroundColor: stitchColors.low, gap: 8 },
+  transferRow: { gap: 4, paddingVertical: 4 },
+  undo: { color: stitchColors.error },
   balance: { color: stitchColors.primaryDark, fontSize: 15, fontWeight: "800" },
   negative: { color: stitchColors.amber },
   categoryTile: { flexGrow: 1, flexBasis: 120, padding: 10, borderRadius: 14, backgroundColor: stitchColors.low, gap: 4 },

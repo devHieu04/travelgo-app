@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { FavoriteAction } from "@/features/favorites/FavoriteAction";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
 import { catalog } from "@/features/favorites/samplePlaces";
@@ -71,7 +70,7 @@ export default function PlacesScreen() {
   const destinationName = filters.find(({ id }) => id === destination)?.name ?? "Tất cả điểm đến";
 
   return (
-    <PreviewLayout title="Địa điểm" subtitle="Khám phá điểm đến" backHref="/" backLabel="Trang chủ" tab="places" hero={
+    <PreviewLayout title="Địa điểm" subtitle="Khám phá điểm đến" backHref="/" backLabel="Trang chủ" root hero={
       <View style={local.destination}>
         <View style={local.grow}><Text style={styles.detail}>Điểm đến khám phá</Text><Text style={styles.label}>{destinationName}</Text></View>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: selectingDestination }} onPress={() => setSelectingDestination(!selectingDestination)} style={local.chip}>
@@ -134,7 +133,9 @@ export default function PlacesScreen() {
           </View>
         )}
         {items === null && !readError && <Text style={styles.text}>Đang tải trạng thái yêu thích…</Text>}
-        {places?.length === 0 && !page?.error && <Text style={styles.text}>Không tìm thấy địa điểm.</Text>}
+        {places?.length === 0 && !page?.error && <Text style={styles.text}>{onlyOpen && page && page.items.length < page.total
+          ? `Chưa thấy điểm nào đang mở trong ${page.items.length} điểm đã tải. Tải thêm để xem tiếp.`
+          : "Không tìm thấy địa điểm."}</Text>}
         {places?.map((place) => {
           const saved = items?.some((item) => item.placeId === place.id) ?? false;
           return (
@@ -162,7 +163,7 @@ export default function PlacesScreen() {
                 </View>
                 <View style={styles.row}>
                   <InternalLink href={{ pathname: "/places/[placeId]", params: { placeId: place.id } }} accessibilityLabel={`Xem chi tiết ${place.name}`} style={styles.link} replace={false}>Chi tiết</InternalLink>
-                  {!catalog && testSignInEnabled && <InternalLink href={{ pathname: "/trip", params: { placeId: place.id, fromPlace: "catalogue" } }} style={local.action} replace={false}>Thêm vào lịch trình</InternalLink>}
+                  {!catalog && <InternalLink href={{ pathname: "/trip", params: { placeId: place.id, fromPlace: "catalogue" } }} style={local.action} replace={false}>Thêm vào lịch trình</InternalLink>}
                 </View>
               </View>
             </View>

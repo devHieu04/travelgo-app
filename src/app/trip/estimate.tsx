@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { useTestSession } from "@/features/account/TestSessionProvider";
+import { useSession } from "@/features/account/SessionProvider";
 import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { HolidayAdvisories } from "@/features/trips/HolidayAdvisories";
@@ -20,7 +20,7 @@ export default function EstimateScreen() {
       : { pathname: "/trip/budget" as const, params: { tripId } }
     : { pathname: "/trip" as const, params: { tripId } };
   const backLabel = fromBudget && tripId ? itemId ? "Quay lại danh sách dự trù" : "Quay lại sổ chi" : "Về chuyến đi";
-  const { authenticated, tripRequest } = useTestSession();
+  const { authenticated, tripRequest } = useSession();
   const itinerary = useTripData<ItineraryItem[]>(tripId, "/itinerary");
   const budget = useTripData<Budget>(tripId, "/budget");
   const expenses = useTripData<Expense[]>(tripId, "/expenses");
@@ -57,9 +57,9 @@ export default function EstimateScreen() {
     } finally { setBusy(false); }
   }
 
-  return <PreviewLayout title="Dự trù kinh phí" subtitle="Kế hoạch chi phí chuyến đi" backHref={backHref} backLabel={backLabel} dismissBack tab={fromBudget ? "budget" : "trip"} tripId={tripId}
+  return <PreviewLayout title="Dự trù kinh phí" subtitle="Kế hoạch chi phí chuyến đi" backHref={backHref} backLabel={backLabel} dismissBack
     hero={trip && <View style={styles.row}><Text style={styles.badge}>{trip.title}</Text><Text style={styles.badge}>{trip.members.length} thành viên</Text></View>}>
-    <TripPageState screen="estimate" authenticated={authenticated} tripId={tripId} itemId={itemId} from={fromBudget ? "budget" : undefined} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), itinerary.reload(), budget.reload(), expenses.reload()])} />
+    <TripPageState screen="estimate" tripId={tripId} authenticated={authenticated} itemId={itemId} from={fromBudget ? "budget" : undefined} loading={loading} error={readError} reload={() => void Promise.all([tripData.reload(), itinerary.reload(), budget.reload(), expenses.reload()])} />
     {budget.data && <TripBudgetOverview budget={budget.data} trip={trip} />}
     {itinerary.data && !itemId && <>
       <View style={local.split}>

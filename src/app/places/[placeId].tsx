@@ -2,7 +2,6 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { testSignInEnabled } from "@/features/account/testAuthApi";
 import { FavoriteAction } from "@/features/favorites/FavoriteAction";
 import { useFavorites } from "@/features/favorites/FavoritesProvider";
 import { catalog } from "@/features/favorites/samplePlaces";
@@ -35,7 +34,7 @@ export default function PlaceDetails() {
   const place = catalog ? catalog.find(({ id }) => id === placeId) ?? null : realPlace;
   const saved = items?.some(({ placeId: id }) => id === placeId) ?? false;
 
-  return <PreviewLayout title="Địa điểm" subtitle={place ? place.destination : "Chi tiết địa điểm"} backHref="/places" backLabel="Về Khám phá" dismissBack tab="places" hero={place &&
+  return <PreviewLayout title="Địa điểm" subtitle={place ? place.destination : "Chi tiết địa điểm"} backHref="/places" backLabel="Về Khám phá" dismissBack hero={place &&
     <PlaceCover id={place.id} name={place.name} category={place.category} imageUrl={realPlace?.imageUrl} large>
       <FavoriteAction name={`${place.name}, ${place.destination}`} saved={saved} busy={pendingId === placeId} disabled={items === null || pendingId !== null} compact onPress={async () => setMessage(await (saved ? remove(placeId) : save(placeId)))} />
     </PlaceCover>
@@ -75,7 +74,7 @@ export default function PlaceDetails() {
         </View>}
         <View style={styles.row}>
           <InternalLink href="/places" style={styles.link} dismiss>Đóng</InternalLink>
-          {realPlace && testSignInEnabled && <InternalLink href={{ pathname: "/trip", params: { placeId, fromPlace: "detail" } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])} replace={false}>Thêm vào lịch trình</InternalLink>}
+          {realPlace && <InternalLink href={{ pathname: "/trip", params: { placeId, fromPlace: "detail" } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])} replace={false}>Thêm vào lịch trình</InternalLink>}
           {catalog && <InternalLink href={{ pathname: "/trip", params: { tripId: "demo" } }} style={StyleSheet.flatten([styles.button, styles.buttonLabel])}>Xem chuyến đi mẫu</InternalLink>}
         </View>
         {message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
