@@ -1,3 +1,5 @@
+import {saveOffline} from "@/features/trips/offline";
+import {OpenMap} from "@/features/places/OpenMap";
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -96,6 +98,7 @@ export default function TripScreen() {
 
   const current = state?.source === tripRequest && state.id === tripId ? state : undefined;
   const trip = demoMode ? demoTrip : current?.trip;
+  const {cacheId}=useSession();
   const activeDay = trip && day > trip.daysCount ? 1 : day;
   const dayItems = itinerary.data?.filter(({ dayIndex }) => dayIndex === activeDay);
   const choosingPlace = !demoMode && !!placeId;
@@ -136,6 +139,9 @@ export default function TripScreen() {
     {trip && <TripSectionTabs tripId={trip.id} active="itinerary" />}
     {trip && !demoMode && <View style={local.tripActions}>
       <InternalLink href={{ pathname: "/trip/members", params: { tripId: trip.id } }} style={styles.link}>Thành viên ({trip.members.length}) ›</InternalLink>
+      {!demoMode && <InternalLink href={{pathname:"/trip/experience",params:{tripId:trip.id}}} style={styles.link}>Nhật ký và vị trí ›</InternalLink>}
+      {!demoMode&&cacheId&&itinerary.data&&!itinerary.error&&!current?.error&&<PreviewButton secondary label="Lưu lịch ngoại tuyến" onPress={()=>{try{saveOffline(cacheId,trip,itinerary.data!);setNotice("Đã lưu lịch 24 giờ. Xem trong Chuyến đi › Lịch ngoại tuyến.")}catch{setNotice("Không lưu được trên thiết bị này.")}}}/>}
+      {!demoMode && <InternalLink href={{pathname:"/trip/polls",params:{tripId:trip.id}}} style={styles.link}>Đề xuất và bình chọn ›</InternalLink>}
       {trip.membershipRole === "owner" && <InternalLink href={{ pathname: "/trip/edit", params: { tripId: trip.id } }} style={styles.link}>Sửa chuyến ›</InternalLink>}
       {trip.status !== "planning" && <Text style={styles.badge}>{trip.status === "finalized" ? "Đã chốt lịch trình" : "Đã huỷ"}</Text>}
     </View>}
@@ -166,15 +172,16 @@ export default function TripScreen() {
           <Text style={[local.dayText, activeDay === index && local.activeDayText]}>Ngày {index}</Text>
         </Pressable>)}
       </ScrollView>
-      {placeId && !demoMode && trip.membershipRole === "owner" && trip.status === "planning" && <PreviewButton label={`Thêm vào ngày ${activeDay}`} disabled={busy} onPress={() => void act(async () => {
+      {placeId && !demoMode && trip.membershipRole !== "member" && trip.status === "planning" && <PreviewButton label={`Thêm vào ngày ${activeDay}`} disabled={busy} onPress={() => void act(async () => {
         await tripRequest(`/trips/${trip.id}/itinerary`, "POST", { dayIndex: activeDay, placeId });
         setNotice(`Đã thêm địa điểm vào ngày ${activeDay}.`);
         router.setParams({ placeId: undefined, fromPlace: undefined });
         await itinerary.reload();
       })} />}
-      {choosingPlace && (trip.membershipRole !== "owner" || trip.status !== "planning") && <Text accessibilityRole="alert" style={styles.error}>Chỉ chủ chuyến có thể thêm địa điểm vào chuyến đang lên kế hoạch.</Text>}
+      {choosingPlace && (trip.membershipRole === "member" || trip.status !== "planning") && <Text accessibilityRole="alert" style={styles.error}>Chủ chuyến và biên tập viên có thể thêm địa điểm vào chuyến đang lên kế hoạch.</Text>}
       {itinerary.loading && <Text style={styles.text}>Đang tải lịch trình…</Text>}
       {itinerary.error && <><Text accessibilityRole="alert" style={styles.error}>{itinerary.error}</Text><PreviewButton label="Thử tải lại lịch trình" secondary onPress={() => void itinerary.reload()} /></>}
+      <OpenMap key={activeDay} points={(dayItems??[]).flatMap(i=>i.latitude!=null&&i.longitude!=null?[{title:i.title,latitude:i.latitude,longitude:i.longitude}]:[])}/>
       {dayItems?.map((item, index) => <View key={item.id} style={local.timelineRow}>
         <View style={local.marker} aria-hidden>
           <Text style={local.markerText}>{index + 1}</Text>
@@ -185,7 +192,7 @@ export default function TripScreen() {
           <Text accessibilityRole="header" style={styles.label}>{item.title}</Text>
           {item.note && <Text style={styles.detail}>{item.note}</Text>}
           <InternalLink href={{ pathname: "/trip/estimate", params: { tripId: trip.id, itemId: item.id } }} style={styles.link}>{item.estCostPerPerson === null ? "Dự trù" : `Dự trù · ${formatVnd(item.estCostPerPerson)}/người`}</InternalLink>
-          {!demoMode && trip.membershipRole === "owner" && trip.status === "planning" && (editingItem === item.id ?
+          {!demoMode && trip.membershipRole !== "member" && trip.status === "planning" && (editingItem === item.id ?
           <EditItineraryItem tripId={trip.id} item={item} daysCount={trip.daysCount} onCancel={() => setEditingItem(undefined)} onSaved={async (savedDay) => {
             setEditingItem(undefined);
             setDay(savedDay);
@@ -200,7 +207,7 @@ export default function TripScreen() {
         </View>
       </View>)}
       {!itinerary.error && dayItems?.length === 0 && <View style={styles.card}><Text style={styles.detail}>Ngày này chưa có hoạt động.</Text></View>}
-      {!demoMode && trip.membershipRole === "owner" && trip.status === "planning" && !placeId && <AddActivity tripId={trip.id} dayIndex={activeDay} onAdded={async () => { setNotice("Đã thêm hoạt động."); await itinerary.reload(); }} />}
+      {!demoMode && trip.membershipRole !== "member" && trip.status === "planning" && !placeId && <AddActivity tripId={trip.id} dayIndex={activeDay} onAdded={async () => { setNotice("Đã thêm hoạt động."); await itinerary.reload(); }} />}
     </View>}
     {trip && <View style={styles.card}>
       <Text accessibilityRole="header" style={local.sectionTitle}>Thành viên</Text>
@@ -209,7 +216,7 @@ export default function TripScreen() {
           <View style={local.memberAvatar}><Text aria-hidden style={local.avatarText}>{initials(member.displayName)}</Text></View>
           <View style={local.memberName}>
             <Text style={styles.label}>{member.displayName}</Text>
-            <Text style={styles.detail}>{member.role === "owner" ? "Chủ chuyến" : !member.joined ? "Chưa nhận lời mời" : "Thành viên"}</Text>
+            <Text style={styles.detail}>{member.role === "owner" ? "Chủ chuyến" : member.role==="editor"?"Biên tập viên": !member.joined ? "Chưa nhận lời mời" : "Thành viên"}</Text>
           </View>
         </View>
       </View>)}

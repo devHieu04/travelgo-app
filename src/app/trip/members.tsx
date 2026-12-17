@@ -72,7 +72,7 @@ export default function MembersScreen() {
             {editing?.id === member.id ? <TextInput accessibilityLabel={`Tên mới cho ${member.displayName}`} value={editing.name} maxLength={100} autoFocus
               onChangeText={(name) => setEditing({ id: member.id, name })} style={styles.input} /> :
               <Text style={styles.label}>{member.displayName}{me ? " (bạn)" : ""}</Text>}
-            <Text style={styles.detail}>{member.role === "owner" ? "Chủ chuyến" : member.joined ? "Đã vào app" : "Chưa vào app"}</Text>
+            <Text style={styles.detail}>{member.role === "owner" ? "Chủ chuyến" : member.role==="editor"?"Biên tập viên":member.joined ? "Đã vào app" : "Chưa vào app"}</Text>
             {editable && (owner || me) && (editing?.id === member.id ? <View style={local.actions}>
               <PreviewButton label="Lưu tên" disabled={busy || !editing.name.trim()} onPress={() => void act(async () => {
                 await tripRequest(`${base}/members/${member.id}`, "PATCH", { displayName: editing.name.trim() });
@@ -81,6 +81,7 @@ export default function MembersScreen() {
               <PreviewButton label="Thôi" secondary onPress={() => setEditing(undefined)} />
             </View> : <View style={local.actions}>
               <Text accessibilityRole="button" style={styles.link} onPress={() => setEditing({ id: member.id, name: member.displayName })}>Đổi tên</Text>
+              {owner && !me && member.joined && <PreviewButton secondary disabled={busy} label={member.role==="editor"?"Thu hồi quyền sửa lịch":"Cấp quyền sửa lịch"} onPress={()=>void act(()=>tripRequest(base+"/collaboration","POST",{action:"role",memberId:member.id,role:member.role==="editor"?"member":"editor"}),"Đã cập nhật quyền.")}/>}
               {owner && !member.joined && <Text accessibilityRole="button" style={styles.link} onPress={() => issue(member)}>Gửi link riêng</Text>}
               {owner && member.role !== "owner" && <Text accessibilityRole="button" style={[styles.link, local.danger]} onPress={() => setConfirm({ kind: "remove", member })}>Xoá</Text>}
               {!owner && me && <Text accessibilityRole="button" style={[styles.link, local.danger]} onPress={() => setConfirm({ kind: "leave", member })}>Rời chuyến</Text>}

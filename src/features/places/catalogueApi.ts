@@ -6,6 +6,7 @@ type CatalogueRecord = {
   id: string; name: string; destinationName: string; kind: string; address: string | null;
   latitude: number | null; longitude: number | null; priceMin: number | null; priceMax: number | null;
   typicalDurationMinutes: number | null; imageUrl: string | null; openingHours: OpeningHour[];
+  dataVerifiedAt?:string|null;
   sourceUrl?: string | null;
 };
 export type CataloguePlace = Place & CatalogueRecord;

@@ -1,13 +1,13 @@
 # TravelGo · Tài liệu nghiệp vụ chính
 
-Dùng chung cho app và API. Bắt đầu bằng [bảng đối chiếu chức năng](REVIEW.md) để biết tính năng nào đã có, phần nào cần quyết định và tiêu chí nào còn thiếu. Các đề xuất trong tài liệu nguồn chưa mặc nhiên được duyệt vào Sprint.
+Dùng chung cho app và API. Xem [quyết định giai đoạn 4–9](PHASES_4_9.md) trước [bảng đối chiếu ban đầu](REVIEW.md). Các đề xuất trong tài liệu nguồn chưa mặc nhiên được duyệt vào Sprint.
 
 ## Phạm vi áp dụng
 
 - Trọng tâm là người tổ chức chuyến đi nhóm trong nước, lịch trình chung và chi phí minh bạch.
 - **TravelGo không tích hợp AI** theo quyết định ngày 14/11/2026. FR-11, US-11 trong bộ chuẩn, UC-07, FR-AI-01 đến 03 và các đề xuất tương tự trong bản nguồn không áp dụng. Dùng lịch trình mẫu do nhóm biên soạn và sao chép chuyến. Không đưa phần loại trừ vào backlog hay tiêu chí phát hành.
 - Đặt chỗ, cộng đồng và đánh giá tạm dừng trong MVP. Việc lưu chi phí lưu trú không xác nhận đặt phòng.
-- SePay Sandbox chỉ mô phỏng trả nợ giữa thành viên. Tạo quỹ chung, giữ tiền, chuyển tiền thật và hoàn tiền cần quyết định riêng.
+- Chủ chuyến giữ quỹ. SePay Sandbox mô phỏng trả nợ và góp quỹ. TravelGo ghi nhận và tính phần quyết toán.
 - Các giả định nghiên cứu vẫn là giả thuyết. Đọc [kế hoạch phỏng vấn](13_interview_research_plan.md) và [câu hỏi mở](14_glossary_and_open_questions.md) trước khi đưa ra kết luận về người dùng.
 
 ## Cách tra cứu

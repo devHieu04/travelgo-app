@@ -169,6 +169,7 @@ export default function BudgetScreen() {
     {!!saved && expenses.data?.some(({ id }) => id === saved) && <View style={styles.successBanner}><Text accessibilityRole="alert" style={styles.success}>Đã lưu khoản chi.</Text></View>}
     {!!saved && (budget.error || expenses.error) && <Text style={styles.detail}>Khoản chi đã được ghi. Chưa tải lại được đầy đủ sổ chi.</Text>}
     {budget.data && tripId && <>
+      {tripId!=="demo"&&<InternalLink href={{pathname:"/trip/fund",params:{tripId}}} style={local.secondaryAction}>Quỹ nhóm · Góp và chi chung ›</InternalLink>}
       <TripBudgetOverview budget={budget.data} trip={trip} showDetails>
         <View style={styles.row}>
           {trip && trip.status !== "cancelled" && <InternalLink href={{ pathname: "/trip/expense", params: { tripId } }} style={local.action}>+ Thêm khoản chi</InternalLink>}

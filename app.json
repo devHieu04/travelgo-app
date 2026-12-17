@@ -41,7 +41,9 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      ["expo-location", {"locationWhenInUsePermission":"Cho phép TravelGo lọc địa điểm gần bạn hoặc chia sẻ vị trí khi bạn chọn."}],
+      ["expo-image-picker",{"photosPermission":"Chọn ảnh để lưu trong nhật ký chuyến đi.","cameraPermission":false,"microphonePermission":false}]
     ],
     "experiments": {
       "typedRoutes": true,
