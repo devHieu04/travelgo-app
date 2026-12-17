@@ -7,16 +7,16 @@ import { readStored, writeStored } from "./sessionStore";
 export type Session = { accessToken: string; expiresAt: string };
 export type BankAccount = { bin: string; accountNumber: string; accountName: string };
 export type Profile = { id: string; displayName: string; phone: string | null; avatarUrl: string | null; bank: BankAccount | null };
-export type OtpRequest = { phone: string; expiresAt: string; resendAfterSeconds: number };
+export type OtpRequest = { channel?: "dev" | "zalo"; phone: string; expiresAt: string; resendAfterSeconds: number };
 export type OtpResult = { isNewUser: boolean; user: Pick<Profile, "id" | "displayName" | "phone" | "avatarUrl"> };
-export type ProfilePatch = { displayName?: string; bank?: BankAccount | null };
+export type ProfilePatch = { avatarUrl?: string | null; displayName?: string; bank?: BankAccount | null };
 
 type SessionState = {
   /** Đã đọc xong phiên lưu trên máy. */
   ready: boolean;
   authenticated: boolean;
   requestOtp: (phone: string) => Promise<OtpRequest>;
-  verifyOtp: (phone: string, code: string, displayName?: string) => Promise<OtpResult>;
+  verifyOtp: (phone: string, code: string, displayName?: string, consent?: boolean) => Promise<OtpResult>;
   signOut: () => Promise<void>;
   /** GET /me, hoặc PATCH /me khi truyền tên (giữ tương thích với màn cũ) hay patch. */
   profile: (update?: string | ProfilePatch) => Promise<Profile>;
@@ -83,10 +83,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   const requestOtp = useCallback((phone: string) => apiRequest<OtpRequest>("/auth/otp", { method: "POST", body: { phone } }), []);
 
-  const verifyOtp = useCallback(async (phone: string, code: string, displayName?: string) => {
+  const verifyOtp = useCallback(async (phone: string, code: string, displayName?: string, consent?: boolean) => {
     const result = await apiRequest<OtpResult & Session>("/auth/otp/verify", {
       method: "POST",
-      body: { phone, code, ...(displayName === undefined ? {} : { displayName }) },
+      body: { phone, code, ...(consent ? { consentVersion: "v1" } : {}), ...(displayName === undefined ? {} : { displayName }) },
     });
     setSession({ accessToken: result.accessToken, expiresAt: result.expiresAt });
     return { isNewUser: result.isNewUser, user: result.user };

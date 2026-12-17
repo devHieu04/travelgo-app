@@ -1,3 +1,4 @@
+import { newId } from "@/lib/id";
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -10,6 +11,7 @@ import type { TripDetail } from "@/features/trips/tripTypes";
 /** Tạo chuyến đi mới; người tạo là chủ chuyến. */
 export default function NewTripScreen() {
   const { authenticated, ready, tripRequest } = useSession();
+  const [requestId] = useState(newId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -20,6 +22,7 @@ export default function NewTripScreen() {
     setError(undefined);
     try {
       const trip = await tripRequest<TripDetail>("/trips", "POST", {
+        requestId,
         title: values.title,
         daysCount: values.daysCount,
         ...(values.destinationId && { destinationId: values.destinationId }),

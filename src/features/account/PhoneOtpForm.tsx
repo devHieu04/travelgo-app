@@ -39,6 +39,7 @@ export function PhoneOtpForm({ registration = false }: { registration?: boolean 
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [consent, setConsent] = useState(false);
+  const [zalo, setZalo] = useState(false);
   const [sentTo, setSentTo] = useState<string>();
   const [code, setCode] = useState("");
   const [needName, setNeedName] = useState(registration);
@@ -66,6 +67,7 @@ export function PhoneOtpForm({ registration = false }: { registration?: boolean 
     setError(undefined);
     try {
       const sent = await requestOtp(compactPhone(phone));
+      setZalo(sent.channel === "zalo");
       setSentTo(sent.phone);
       setCode("");
       setResendAt(Date.now() + sent.resendAfterSeconds * 1000);
@@ -88,6 +90,7 @@ export function PhoneOtpForm({ registration = false }: { registration?: boolean 
       setError("Mã gồm 6 chữ số.");
       return;
     }
+    if (needName && !consent) { setError("Cần đồng ý điều khoản để tạo tài khoản."); return; }
     if (needName && !name.trim()) {
       setFieldErrors({ name: "Nhập họ và tên để tạo tài khoản." });
       return;
@@ -96,7 +99,7 @@ export function PhoneOtpForm({ registration = false }: { registration?: boolean 
     setError(undefined);
     try {
       // Thành công thì SessionProvider lưu phiên; màn đăng nhập tự chuyển tiếp.
-      await verifyOtp(sentTo, code, needName ? name.trim() : undefined);
+      await verifyOtp(sentTo, code, needName ? name.trim() : undefined, consent);
     } catch (failure) {
       if (failure instanceof ApiError) {
         if (failure.code === "PROFILE_REQUIRED") {
@@ -141,7 +144,7 @@ export function PhoneOtpForm({ registration = false }: { registration?: boolean 
           {registration && <AccountField label="Họ và tên" hint="Bắt buộc" placeholder="Nguyễn Văn A" value={name} error={fieldErrors.name} maxLength={100} autoComplete="name" textContentType="name" onChangeText={setName} />}
           <AccountField
             label="Số điện thoại"
-            hint="Nhận mã qua SMS"
+            hint="Nhận mã xác minh"
             placeholder="0901 234 567"
             value={phone}
             error={fieldErrors.phone}
@@ -149,7 +152,7 @@ export function PhoneOtpForm({ registration = false }: { registration?: boolean 
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
-            onChangeText={setPhone}
+            onChangeText={(v) => { setPhone(v); setFieldErrors(e => ({ ...e, phone: undefined })); setError(undefined); }}
             onSubmitEditing={() => void sendCode()}
           />
           {registration && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: consent }} onPress={() => { setConsent(!consent); setFieldErrors((e) => ({ ...e, consent: undefined })); }} style={local.consent}>
@@ -159,7 +162,7 @@ export function PhoneOtpForm({ registration = false }: { registration?: boolean 
           {fieldErrors.consent && <Text accessibilityRole="alert" style={styles.error}>{fieldErrors.consent}</Text>}
           <PreviewButton label={busy ? "Đang gửi mã…" : registration ? "Nhận mã xác minh  →" : "Gửi mã đăng nhập"} disabled={busy} onPress={() => void sendCode()} />
         </> : <>
-          <Text style={styles.text}>Mã 6 số đã gửi tới <Text style={local.strong}>{sentTo.replace(/^\+84/, "0")}</Text>.</Text>
+          <Text style={styles.text}>Mã 6 số đã gửi {zalo ? "qua Zalo tới" : "tới"} <Text style={local.strong}>{sentTo.replace(/^\+84/, "0")}</Text>.</Text>
           <AccountField
             label="Mã xác minh"
             value={code}
@@ -171,9 +174,14 @@ export function PhoneOtpForm({ registration = false }: { registration?: boolean 
             onSubmitEditing={() => void confirm()}
           />
           {needName && !registration && <AccountField label="Họ và tên" hint="Tạo tài khoản mới" placeholder="Nguyễn Văn A" value={name} error={fieldErrors.name} maxLength={100} onChangeText={setName} />}
+          {needName && !registration && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: consent }} onPress={() => { setConsent(!consent); setFieldErrors((e) => ({ ...e, consent: undefined })); }} style={local.consent}>
+            <Text style={[local.checkbox, consent && local.checkboxChecked]}>{consent ? "✓" : ""}</Text>
+            <Text style={styles.detail}>Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của TravelGo.</Text>
+          </Pressable>}
+          {fieldErrors.consent && <Text accessibilityRole="alert" style={styles.error}>{fieldErrors.consent}</Text>}
           <PreviewButton label={busy ? "Đang xác minh…" : needName && !registration ? "Tạo tài khoản và đăng nhập" : "Xác minh"} disabled={busy || code.length !== 6} onPress={() => void confirm()} />
           <PreviewButton label={waitSeconds > 0 ? `Gửi lại mã sau ${waitSeconds} giây` : "Gửi lại mã"} secondary disabled={busy || waitSeconds > 0} onPress={() => void sendCode()} />
-          <Pressable accessibilityRole="button" onPress={() => { setSentTo(undefined); setCode(""); setError(undefined); }}>
+          <Pressable accessibilityRole="button" onPress={() => { setSentTo(undefined); setCode(""); setNeedName(registration); setConsent(false); setError(undefined); }}>
             <Text style={styles.link}>Đổi số điện thoại</Text>
           </Pressable>
         </>}

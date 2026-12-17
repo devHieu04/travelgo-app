@@ -17,6 +17,7 @@ export default function EditProfileScreen() {
   const { authenticated, profile } = useSession();
   const { value, error, retry } = useProfile();
   const [name, setName] = useState<string | undefined>(demoMode ? "Nguyễn An" : undefined);
+  const [avatar, setAvatar] = useState<string>();
   const [saveError, setSaveError] = useState<string>();
   const [bankBin, setBankBin] = useState<string>();
   const [accountNumber, setAccountNumber] = useState<string>();
@@ -51,6 +52,7 @@ export default function EditProfileScreen() {
     try {
       if (!demoMode) await profile({
         displayName,
+        ...(avatar !== undefined && { avatarUrl: avatar.trim() || null }),
         ...(bankChanged && { bank: filled === 3 ? { bin, accountNumber: number.replace(/\s/g, ""), accountName: holder.trim() } : null }),
       });
       if (router.canGoBack()) router.back();
@@ -75,6 +77,7 @@ export default function EditProfileScreen() {
           {identity && <Text style={styles.detail}>Bắt buộc *</Text>}
         </View>
         {(value || demoMode) && <>
+          <AccountField label="Đường dẫn ảnh đại diện" hint="HTTPS · để trống để xóa" value={avatar ?? value?.avatarUrl ?? ""} onChangeText={setAvatar} autoCapitalize="none" editable={!saving} maxLength={2048} />
           <AccountField label="Họ và tên" value={name ?? value?.displayName ?? ""} onChangeText={(updated) => { setName(updated); setSaveError(undefined); }} editable={!saving} autoCapitalize="words" error={saveError} />
           <Text style={styles.detail}>Tên này hiển thị trên hồ sơ TravelGo.</Text>
         </>}
