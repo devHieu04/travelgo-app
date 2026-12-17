@@ -8,8 +8,9 @@ import { useSession, type BankAccount } from "@/features/account/SessionProvider
 import { PreviewButton, PreviewLayout, previewStyles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 import { TripPageState } from "@/features/trips/TripPageState";
-import { formatVnd, type Settlement, type TripDetail } from "@/features/trips/tripTypes";
+import { formatVnd, type Budget, type Settlement, type TripDetail } from "@/features/trips/tripTypes";
 import { useTripData } from "@/features/trips/useTripData";
+import { SandboxPayment } from "@/features/trips/SandboxPayment";
 import { newId } from "@/lib/id";
 import { bankName, buildVietQr, transferNote } from "@/lib/vietqr";
 
@@ -24,6 +25,9 @@ export default function SettlementScreen() {
   const amount = Number(params.amount);
   const { authenticated, tripRequest } = useSession();
   const trip = useTripData<TripDetail>(tripId);
+  const budget = useTripData<Budget>(tripId, "/budget");
+  const sandbox = budget.data?.sepaySandbox;
+  const manual = !!budget.data && !sandbox && !budget.error;
   const [payee, setPayee] = useState<{ displayName: string; bank: BankAccount | null }>();
   const [payeeError, setPayeeError] = useState<string>();
   const [settlementId] = useState(newId);
@@ -34,13 +38,13 @@ export default function SettlementScreen() {
   const valid = !!tripId && !!from && !!to && Number.isSafeInteger(amount) && amount > 0;
 
   useEffect(() => {
-    if (!valid || !authenticated) return;
+    if (!manual || !valid || !authenticated) return;
     let active = true;
     tripRequest<{ displayName: string; bank: BankAccount | null }>(`/trips/${tripId}/members/${to}/payee`)
       .then((value) => { if (active) setPayee(value); })
       .catch((failure: unknown) => { if (active) setPayeeError(failure instanceof Error ? failure.message : "Chưa đọc được người nhận."); });
     return () => { active = false; };
-  }, [valid, authenticated, tripId, to, tripRequest]);
+  }, [manual, valid, authenticated, tripId, to, tripRequest]);
 
   const data = trip.data;
   const nameOf = (id?: string) => data?.members.find((m) => m.id === id)?.displayName ?? "Thành viên";
@@ -65,14 +69,16 @@ export default function SettlementScreen() {
   }
 
   return (
-    <PreviewLayout title="Quét mã VietQR chuyển khoản" subtitle={data?.title ?? "Quyết toán"} backHref={backHref} backLabel="Về sổ chi" presentation="payment">
-      <TripPageState authenticated={authenticated} tripId={tripId} screen="budget" loading={trip.loading} error={trip.error} reload={() => void trip.reload()} />
+    <PreviewLayout title={sandbox ? "SePay Sandbox" : manual ? "Quét mã VietQR chuyển khoản" : "Quyết toán"} subtitle={data?.title ?? "Quyết toán"} backHref={backHref} backLabel="Về sổ chi" presentation="payment">
+      <TripPageState authenticated={authenticated} tripId={tripId} screen="budget" loading={trip.loading || budget.loading} error={trip.error ?? budget.error} reload={() => void Promise.all([trip.reload(), budget.reload()])} />
       {!valid && <Text accessibilityRole="alert" style={previewStyles.error}>Thiếu thông tin khoản cần trả. Mở lại từ sổ chi.</Text>}
       {valid && data && <>
         <View style={styles.total}>
           <Text style={previewStyles.detail}>{nameOf(from)} trả {nameOf(to)}</Text>
           <Text style={styles.amount}>{formatVnd(amount)}</Text>
         </View>
+        {sandbox && <SandboxPayment key={[tripId,from,to,amount].join("-")} tripId={tripId} fromMemberId={from} toMemberId={to} amount={amount} />}
+        {manual && <>
         <View style={[previewStyles.card, styles.qrCard]}>
           {payeeError && <Text accessibilityRole="alert" style={previewStyles.error}>{payeeError}</Text>}
           {!payee && !payeeError && <Text style={previewStyles.text}>Đang tải tài khoản người nhận…</Text>}
@@ -102,6 +108,7 @@ export default function SettlementScreen() {
             : <Text style={previewStyles.text}>Chỉ {nameOf(from)}, {nameOf(to)} hoặc chủ chuyến ghi nhận được khoản này.</Text>}
           {error && <Text accessibilityRole="alert" style={previewStyles.error}>{error}</Text>}
         </View>
+        </>}
       </>}
     </PreviewLayout>
   );

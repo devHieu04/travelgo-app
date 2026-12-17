@@ -35,10 +35,11 @@ export type Expense = {
   splitMethod: "equal" | "exact"; category: string; spentAt: string; note: string | null; shares: ExpenseShare[];
 };
 
-export type Settlement = { id: string; fromMemberId: string; toMemberId: string; amount: number; note: string | null; settledAt: string; createdByMemberId: string | null };
+export type Settlement = { sepaySandbox?: boolean; id: string; fromMemberId: string; toMemberId: string; amount: number; note: string | null; settledAt: string; createdByMemberId: string | null };
 export type Transfer = { fromMemberId: string; toMemberId: string; amount: number };
 
 export type Budget = {
+  sepaySandbox?: boolean;
   budgetPerPerson: number | null; estimatedPerPerson: number | null; spentTotal: number;
   balances: { memberId: string; displayName: string; removed?: boolean; paid?: number; owed?: number; balance: number; settledPaid: number; settledReceived: number }[];
   suggestedTransfers?: Transfer[];

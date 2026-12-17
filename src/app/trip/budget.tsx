@@ -181,6 +181,7 @@ export default function BudgetScreen() {
           {transfers.length > 0 && <Text style={[styles.badge, local.debt]}>{transfers.length} khoản chờ</Text>}
         </View>
         <Text style={styles.detail}>Quyết toán tạm tính theo sổ chi</Text>
+        {budget.data?.sepaySandbox && <Text style={styles.label}>SePay Sandbox · Chỉ mô phỏng, không chuyển tiền thật.</Text>}
         {settled && <View style={styles.successBanner}><Text style={styles.success}>{fullySettled ? "Đã quyết toán theo sổ chi." : "Đã ghi nhận các khoản trả trong sổ chi."}</Text></View>}
         {budget.data.balances.length === 0 && <Text style={styles.text}>Chưa có số dư thành viên.</Text>}
         <View style={local.tiles}>{budget.data.balances.map((row) => <View key={row.memberId} style={local.memberTile}>
@@ -201,8 +202,8 @@ export default function BudgetScreen() {
                 <Text style={styles.text}>{row.from} trả {row.to}</Text><Text style={local.balance}>{formatVnd(row.amount)}</Text>
               </View>
               {canRecord && <View style={styles.row}>
-                <InternalLink href={{ pathname: "/trip/settlement", params: { tripId, from: row.fromId, to: row.toId, amount: String(row.amount) } }} style={local.secondaryAction}>Trả bằng VietQR</InternalLink>
-                <Text accessibilityRole="button" style={styles.link} onPress={() => void markPaid(row)}>Đánh dấu đã trả</Text>
+                <InternalLink href={{ pathname: "/trip/settlement", params: { tripId, from: row.fromId, to: row.toId, amount: String(row.amount) } }} style={local.secondaryAction}>{budget.data?.sepaySandbox ? "Thử với SePay Sandbox" : "Trả bằng VietQR"}</InternalLink>
+                {!budget.data?.sepaySandbox && <Text accessibilityRole="button" style={styles.link} onPress={() => void markPaid(row)}>Đánh dấu đã trả</Text>}
               </View>}
             </View>;
           })}
@@ -219,8 +220,8 @@ export default function BudgetScreen() {
               </View>
               <View style={styles.row}>
                 <Text style={styles.detail}>{new Date(row.settledAt).toLocaleDateString("vi-VN")}</Text>
-                <InternalLink href={{ pathname: "/trip/receipt", params: { tripId, settlementId: row.id } }} style={styles.link}>Biên lai</InternalLink>
-                {canUndo && <Text accessibilityRole="button" style={[styles.link, local.undo]} onPress={() => void undo(row.id)}>Hoàn tác</Text>}
+                <InternalLink href={{ pathname: "/trip/receipt", params: { tripId, settlementId: row.id } }} style={styles.link}>{row.sepaySandbox ? "Biên lai thử nghiệm" : "Biên lai"}</InternalLink>
+                {!row.sepaySandbox && canUndo && <Text accessibilityRole="button" style={[styles.link, local.undo]} onPress={() => void undo(row.id)}>Hoàn tác</Text>}
               </View>
             </View>;
           })}
