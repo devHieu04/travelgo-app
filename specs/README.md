@@ -1,6 +1,6 @@
 # Tài liệu Spec Kit của TravelGo
 
-Repo `travelgo-app` là nguồn chính cho tài liệu dùng chung của app và API. Khi sửa yêu cầu, kế hoạch, hợp đồng hoặc kết quả nghiệm thu, cập nhật tại đây và dẫn link từ PR tương ứng.
+[Bộ BA chính](../docs/ba/README.md) là nơi cập nhật yêu cầu nghiệp vụ chung. Thư mục này lưu đặc tả triển khai, kế hoạch, hợp đồng và kết quả nghiệm thu. Dẫn liên kết tới yêu cầu BA tương ứng trong PR.
 
 - [Hiến chương dự án](../.specify/memory/constitution.md)
 - [Đặc tả](001-save-favorite-places/spec.md) · [Kế hoạch](001-save-favorite-places/plan.md) · [Danh sách công việc](001-save-favorite-places/tasks.md)
