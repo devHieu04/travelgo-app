@@ -120,7 +120,7 @@ export default function Polls() {
           />
         </View>
       )}
-      {error && (
+      {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
           {error}
         </Text>

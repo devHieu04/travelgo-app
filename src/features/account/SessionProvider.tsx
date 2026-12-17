@@ -1,10 +1,12 @@
+import {clearOffline} from "@/features/trips/offline";
+import {newId} from "@/lib/id";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
 
 import { ApiError, apiRequest } from "@/lib/api";
 
 import { readStored, writeStored } from "./sessionStore";
 
-export type Session = { accessToken: string; expiresAt: string };
+export type Session = { cacheId?: string; accessToken: string; expiresAt: string };
 export type BankAccount = { bin: string; accountNumber: string; accountName: string };
 export type Profile = { id: string; displayName: string; phone: string | null; avatarUrl: string | null; bank: BankAccount | null };
 export type OtpRequest = { channel?: "dev" | "zalo"; phone: string; expiresAt: string; resendAfterSeconds: number };
@@ -12,6 +14,7 @@ export type OtpResult = { isNewUser: boolean; user: Pick<Profile, "id" | "displa
 export type ProfilePatch = { avatarUrl?: string | null; displayName?: string; bank?: BankAccount | null };
 
 type SessionState = {
+  cacheId?:string;
   /** Đã đọc xong phiên lưu trên máy. */
   ready: boolean;
   authenticated: boolean;
@@ -33,7 +36,7 @@ function parseSession(raw: string | null): Session | null {
   try {
     const value = JSON.parse(raw) as Partial<Session>;
     if (typeof value.accessToken === "string" && typeof value.expiresAt === "string" && Date.parse(value.expiresAt) > Date.now()) {
-      return { accessToken: value.accessToken, expiresAt: value.expiresAt };
+      return { cacheId:value.cacheId??newId(),accessToken: value.accessToken, expiresAt: value.expiresAt };
     }
   } catch {
     // Dữ liệu hỏng: coi như chưa đăng nhập.
@@ -50,7 +53,10 @@ export function SessionProvider({ children }: PropsWithChildren) {
     let active = true;
     void Promise.all([readStored("session"), readStored("invite")]).then(([storedSession, storedInvite]) => {
       if (!active) return;
-      setSessionState(parseSession(storedSession));
+      const parsed=parseSession(storedSession);
+      if(!parsed)clearOffline();
+      else if(!storedSession?.includes('"cacheId"'))void writeStored("session",JSON.stringify(parsed));
+      setSessionState(parsed);
       setInviteState(storedInvite);
       setReady(true);
     });
@@ -58,6 +64,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
   }, []);
 
   const setSession = useCallback((next: Session | null) => {
+    clearOffline();
     setSessionState(next);
     void writeStored("session", next ? JSON.stringify(next) : null);
   }, []);
@@ -88,7 +95,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       method: "POST",
       body: { phone, code, ...(consent ? { consentVersion: "v1" } : {}), ...(displayName === undefined ? {} : { displayName }) },
     });
-    setSession({ accessToken: result.accessToken, expiresAt: result.expiresAt });
+    setSession({ cacheId:newId(), accessToken: result.accessToken, expiresAt: result.expiresAt });
     return { isNewUser: result.isNewUser, user: result.user };
   }, [setSession]);
 
@@ -115,13 +122,14 @@ export function SessionProvider({ children }: PropsWithChildren) {
     } catch (error) {
       // Phiên đã hết hạn ở server thì vẫn đăng xuất trên máy.
       if (!(error instanceof ApiError && error.status === 401)) throw error;
+    } finally {
+      setSession(null);
     }
-    setSession(null);
   }, [session, setSession]);
 
   const value = useMemo<SessionState>(() => ({
     ready,
-    authenticated: session !== null,
+    authenticated: session !== null,cacheId:session?.cacheId,
     requestOtp,
     verifyOtp,
     signOut,

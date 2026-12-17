@@ -1,3 +1,4 @@
+import {saveOffline} from "@/features/trips/offline";
 import {OpenMap} from "@/features/places/OpenMap";
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -97,6 +98,7 @@ export default function TripScreen() {
 
   const current = state?.source === tripRequest && state.id === tripId ? state : undefined;
   const trip = demoMode ? demoTrip : current?.trip;
+  const {cacheId}=useSession();
   const activeDay = trip && day > trip.daysCount ? 1 : day;
   const dayItems = itinerary.data?.filter(({ dayIndex }) => dayIndex === activeDay);
   const choosingPlace = !demoMode && !!placeId;
@@ -137,6 +139,8 @@ export default function TripScreen() {
     {trip && <TripSectionTabs tripId={trip.id} active="itinerary" />}
     {trip && !demoMode && <View style={local.tripActions}>
       <InternalLink href={{ pathname: "/trip/members", params: { tripId: trip.id } }} style={styles.link}>Thành viên ({trip.members.length}) ›</InternalLink>
+      {!demoMode && <InternalLink href={{pathname:"/trip/experience",params:{tripId:trip.id}}} style={styles.link}>Nhật ký và vị trí ›</InternalLink>}
+      {!demoMode&&cacheId&&itinerary.data&&!itinerary.error&&!current?.error&&<PreviewButton secondary label="Lưu lịch ngoại tuyến" onPress={()=>{try{saveOffline(cacheId,trip,itinerary.data!);setNotice("Đã lưu lịch 24 giờ. Xem trong Chuyến đi › Lịch ngoại tuyến.")}catch{setNotice("Không lưu được trên thiết bị này.")}}}/>}
       {!demoMode && <InternalLink href={{pathname:"/trip/polls",params:{tripId:trip.id}}} style={styles.link}>Đề xuất và bình chọn ›</InternalLink>}
       {trip.membershipRole === "owner" && <InternalLink href={{ pathname: "/trip/edit", params: { tripId: trip.id } }} style={styles.link}>Sửa chuyến ›</InternalLink>}
       {trip.status !== "planning" && <Text style={styles.badge}>{trip.status === "finalized" ? "Đã chốt lịch trình" : "Đã huỷ"}</Text>}
