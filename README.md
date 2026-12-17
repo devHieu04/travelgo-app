@@ -57,8 +57,9 @@ Phiên đăng nhập lưu bằng `expo-secure-store` (web: `localStorage`). Mã 
 
 ## Tài liệu dự án
 
-[Tài liệu Spec Kit](specs/README.md) là nguồn chính cho đặc tả, kế hoạch,
-hợp đồng FE–BE và kết quả nghiệm thu của cả hai repo TravelGo.
+[Tài liệu BA chính](docs/ba/README.md) quy định phạm vi nghiệp vụ dùng chung cho app và API.
+Xem [đối chiếu chức năng](docs/ba/REVIEW.md) trước khi lên kế hoạch Sprint.
+[Spec Kit](specs/README.md) lưu đặc tả triển khai, hợp đồng FE–BE và kết quả nghiệm thu.
 
 ## Nghiệm thu Yêu thích
 
