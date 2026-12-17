@@ -22,6 +22,7 @@ export type InvitePreview = {
 };
 
 export type ItineraryItem = {
+  latitude?:number|null;longitude?:number|null;
   id: string; dayIndex: number; position: number; placeId: string | null;
   title: string; startTime: string | null; durationMinutes: number | null; estCostPerPerson: number | null; note: string | null;
 };

@@ -1,3 +1,4 @@
+import {OpenMap} from "@/features/places/OpenMap";
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -176,6 +177,7 @@ export default function TripScreen() {
       {choosingPlace && (trip.membershipRole === "member" || trip.status !== "planning") && <Text accessibilityRole="alert" style={styles.error}>Chủ chuyến và biên tập viên có thể thêm địa điểm vào chuyến đang lên kế hoạch.</Text>}
       {itinerary.loading && <Text style={styles.text}>Đang tải lịch trình…</Text>}
       {itinerary.error && <><Text accessibilityRole="alert" style={styles.error}>{itinerary.error}</Text><PreviewButton label="Thử tải lại lịch trình" secondary onPress={() => void itinerary.reload()} /></>}
+      <OpenMap key={activeDay} points={(dayItems??[]).flatMap(i=>i.latitude!=null&&i.longitude!=null?[{title:i.title,latitude:i.latitude,longitude:i.longitude}]:[])}/>
       {dayItems?.map((item, index) => <View key={item.id} style={local.timelineRow}>
         <View style={local.marker} aria-hidden>
           <Text style={local.markerText}>{index + 1}</Text>

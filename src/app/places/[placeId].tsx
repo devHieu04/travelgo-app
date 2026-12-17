@@ -1,3 +1,4 @@
+import {Provenance} from "@/features/places/Provenance";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -50,17 +51,14 @@ export default function PlaceDetails() {
         <Text style={styles.detail}>{realPlace?.address ?? place.address ?? place.destination}</Text>
         <View style={styles.row}>
           <Text style={styles.badge}>{catalog ? `Giờ mở cửa ${place.hours}` : place.hours}</Text>
-          {place.rating !== undefined && <Text style={styles.detail}>★ {place.rating} ({place.reviewCount ?? 0} đánh giá)</Text>}
+          {place.rating !== undefined && <Text style={styles.detail}>★ {place.rating} {place.reviewCount!==undefined?"("+place.reviewCount+" đánh giá)":""}</Text>}
           {items !== null && <Text style={styles.detail}>{saved ? "Đã lưu" : "Chưa lưu"}</Text>}
         </View>
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.label}>Giới thiệu &amp; Trải nghiệm</Text>
           <Text style={styles.text}>{place.description ?? "Thông tin trải nghiệm đang được cập nhật."}</Text>
         </View>
-        {realPlace && realPlace.latitude !== null && realPlace.longitude !== null && <View style={styles.card}>
-          <Text accessibilityRole="header" style={styles.label}>Tọa độ GPS</Text>
-          <Text style={styles.text}>{realPlace.latitude}, {realPlace.longitude}</Text>
-        </View>}
+        {realPlace && <Provenance place={realPlace} key={realPlace.id}/>}
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.label}>Giờ mở cửa trong tuần</Text>
           {!realPlace?.openingHours.length && <Text style={styles.detail}>{catalog ? place.hours : "Chưa có giờ mở cửa theo ngày."}</Text>}

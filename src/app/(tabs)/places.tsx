@@ -1,3 +1,4 @@
+import * as Location from "expo-location";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -7,7 +8,7 @@ import { catalog } from "@/features/favorites/samplePlaces";
 import type { Place } from "@/features/favorites/types";
 import { listDestinations, listPlaces, placeCategories, type CataloguePlace, type Destination } from "@/features/places/catalogueApi";
 import { PlaceCover } from "@/features/places/PlaceCover";
-import { PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
+import { PreviewButton, PreviewLayout, previewStyles as styles, stitchColors } from "@/features/stitch-preview/PreviewLayout";
 import { InternalLink } from "@/features/stitch-preview/InternalLink";
 
 const destinations = [...new Set(catalog?.map((place) => place.destination))];
@@ -19,6 +20,17 @@ export default function PlacesScreen() {
   const [selectingDestination, setSelectingDestination] = useState(false);
   const [alphabetical, setAlphabetical] = useState(false);
   const [kind, setKind] = useState("");
+  const [maxPrice,setMaxPrice]=useState<number>();
+  const [rated,setRated]=useState(false);
+  const [near,setNear]=useState<{latitude:number;longitude:number}>();
+  async function nearby(){
+    if(near){setNear(undefined);return}
+    try{
+      if(!(await Location.requestForegroundPermissionsAsync()).granted)throw Error();
+      const {coords}=await Location.getCurrentPositionAsync({accuracy:Location.Accuracy.Balanced});
+      setNear({latitude:coords.latitude,longitude:coords.longitude});setMessage(null);
+    }catch{setMessage("Cần quyền vị trí để lọc quanh bạn.")}
+  }
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -63,7 +75,9 @@ export default function PlacesScreen() {
   );
   if (alphabetical) sampleResults?.sort((a, b) => a.name.localeCompare(b.name, "vi"));
   const page = remote?.key === key ? remote : undefined;
-  const places = catalog ? sampleResults : !page?.error ? page?.items.filter((place) => !onlyOpen || place.hours === "Đang mở") : undefined;
+  const places = catalog ? sampleResults : !page?.error ? page?.items.filter((p) => (!onlyOpen || p.hours === "Đang mở") &&
+    (!maxPrice||(p.priceMin!==null&&p.priceMin<=maxPrice))&&(!rated||(p.rating??0)>=4)&&
+    (!near||(p.latitude!==null&&p.longitude!==null&&Math.hypot((p.latitude-near.latitude)*111,(p.longitude-near.longitude)*111*Math.cos(near.latitude*Math.PI/180))<=5))) : undefined;
   const destinationState = remoteDestinations?.attempt === destinationRetry ? remoteDestinations : undefined;
   const filters = catalog ? destinations.map((name) => ({ id: name, name })) : remoteDestinations?.items ?? [];
   const categoryOptions = catalog ? sampleCategories.map((label) => [label, label]) : Object.entries(placeCategories);
@@ -121,6 +135,11 @@ export default function PlacesScreen() {
               </Pressable> : <Pressable accessibilityRole="switch" accessibilityState={{ checked: onlyOpen }} onPress={() => setOnlyOpen(!onlyOpen)} style={[local.chip, onlyOpen && local.selected]}><Text style={[local.chipText, onlyOpen && local.selectedText]}>Đang mở cửa</Text></Pressable>}
             </View>
         {!catalog && !page && <Text style={styles.text}>Đang tải danh mục…</Text>}
+        {!catalog&&<View style={styles.row}>
+          <PreviewButton secondary={!maxPrice} selected={!!maxPrice} label="Giá từ ≤ 200k" onPress={()=>setMaxPrice(maxPrice?undefined:200000)}/>
+          <PreviewButton secondary={!rated} selected={rated} label="Từ 4 ★" onPress={()=>setRated(!rated)}/>
+          <PreviewButton secondary={!near} selected={!!near} label="Quanh tôi · 5 km" onPress={()=>void nearby()}/>
+        </View>}
         {page?.error && <View>
           <Text accessibilityRole="alert" style={styles.error}>{page.error}</Text>
           <Text accessibilityRole="button" style={styles.link} onPress={() => { setOffset(0); setRetry(retry + 1); }}>Thử tải lại danh mục</Text>
@@ -133,8 +152,8 @@ export default function PlacesScreen() {
           </View>
         )}
         {items === null && !readError && <Text style={styles.text}>Đang tải trạng thái yêu thích…</Text>}
-        {places?.length === 0 && !page?.error && <Text style={styles.text}>{onlyOpen && page && page.items.length < page.total
-          ? `Chưa thấy điểm nào đang mở trong ${page.items.length} điểm đã tải. Tải thêm để xem tiếp.`
+        {places?.length === 0 && !page?.error && <Text style={styles.text}>{(onlyOpen||maxPrice||rated||near) && page && page.items.length < page.total
+          ? `Chưa có kết quả phù hợp trong ${page.items.length} điểm đã tải. Tải thêm để xem tiếp.`
           : "Không tìm thấy địa điểm."}</Text>}
         {places?.map((place) => {
           const saved = items?.some((item) => item.placeId === place.id) ?? false;
@@ -156,6 +175,7 @@ export default function PlacesScreen() {
               <View style={local.cardBody}>
                 <Text accessibilityRole="header" style={local.placeName}>{place.name}</Text>
                 <Text style={styles.detail}>{"address" in place && typeof place.address === "string" ? place.address : place.destination}</Text>
+                {!catalog && <Text style={styles.detail}>{(place as CataloguePlace).dataVerifiedAt?"Đã xác minh":"Chưa xác minh"}{place.rating!==undefined?" · ★ "+place.rating:""}</Text>}
                 {"reviewCount" in place && <Text style={styles.detail}>★ {String((place as Place & { rating?: number }).rating ?? "-")} ({String((place as Place & { reviewCount?: number }).reviewCount ?? 0)} đánh giá)</Text>}
                 <View style={styles.row}>
                   <Text style={styles.badge}>{catalog ? `Giờ mở cửa ${place.hours}` : place.hours}</Text>
