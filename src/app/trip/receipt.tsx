@@ -27,21 +27,21 @@ export default function ReceiptScreen() {
       {record && <>
         <View style={styles.hero}>
           <Text aria-hidden style={styles.seal}>✓</Text>
-          <Text style={previewStyles.badge}>Đã ghi nhận trong sổ chi</Text>
+          <Text style={previewStyles.badge}>{record.sepaySandbox ? "SePay Sandbox · Giao dịch mô phỏng" : "Đã ghi nhận trong sổ chi"}</Text>
           <Text style={styles.amount}>{formatVnd(record.amount)}</Text>
           <Text style={previewStyles.detail}>{time}</Text>
         </View>
         <View style={previewStyles.card}>
           <Row label="Người chuyển" value={nameOf(record.fromMemberId)} />
           <Row label="Người nhận" value={nameOf(record.toMemberId)} />
-          <Row label="Ghi nhận bởi" value={nameOf(record.createdByMemberId)} />
+          <Row label="Ghi nhận bởi" value={record.sepaySandbox ? "SePay Sandbox" : nameOf(record.createdByMemberId)} />
           {record.note && <Row label="Ghi chú" value={record.note} />}
           <Row label="Mã tham chiếu" value={reference} />
         </View>
-        <Text style={previewStyles.detail}>Biên lai do thành viên xác nhận trong TravelGo, không phải chứng từ của ngân hàng.</Text>
-        <PreviewButton label="Gửi biên lai vào nhóm" secondary onPress={() => void Share.share({
+        <Text style={previewStyles.detail}>{record.sepaySandbox ? "Giao dịch thử nghiệm, không có tiền thật được chuyển." : "Biên lai do thành viên xác nhận trong TravelGo, không phải chứng từ của ngân hàng."}</Text>
+        {!record.sepaySandbox && <PreviewButton label="Gửi biên lai vào nhóm" secondary onPress={() => void Share.share({
           message: `TravelGo · ${trip.data?.title ?? ""}\n${nameOf(record.fromMemberId)} đã trả ${nameOf(record.toMemberId)} ${formatVnd(record.amount)} lúc ${time}.\nMã: ${reference}`,
-        })} />
+        })} />}
       </>}
       <InternalLink href={backHref} style={previewStyles.link}>Về sổ chi</InternalLink>
     </PreviewLayout>

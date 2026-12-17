@@ -70,3 +70,7 @@ và vẫn mở được danh sách Yêu thích đã lưu.
 Đối với web, chạy `yarn export:favorites:web` rồi `yarn expo serve` trên
 localhost với cờ kiểm thử đã đặt khi export. Bước export tạo manifest cache từ
 tệp do Expo sinh. Dùng bản export để thử đóng và mở lại khi mất mạng.
+
+## Chia tiền thử với SePay
+
+Bật [SePay Sandbox trên API](https://github.com/devHieu04/travelgo-api#chia-tiền-với-sepay-sandbox) và dùng database thử nghiệm riêng. App đọc cờ sepaySandbox từ sổ chi. Trong chế độ này, chọn **Thử với SePay Sandbox**, sao chép mã và mô phỏng tiền vào trong SePay Test Mode. App kiểm tra trạng thái mỗi 4 giây khi màn hình đang mở và hiện biên lai thử nghiệm sau khi API xác nhận. Không chuyển tiền thật. Tắt sandbox trên API để dùng lại VietQR và xác nhận thủ công.
