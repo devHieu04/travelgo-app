@@ -53,7 +53,7 @@ export function TripList({ placeId, fromPlace, title = "Chuyến đi của bạn
       <PreviewButton label="Thử tải chuyến đi" secondary onPress={() => void load(() => true)} />
     </>}
     {current?.trips?.length === 0 && <Text style={styles.text}>{when === "past" ? "Chưa có chuyến nào đã đi xong." : when === "upcoming" ? "Chưa có chuyến sắp tới." : "Bạn chưa tham gia chuyến đi nào."}</Text>}
-    {current?.trips?.filter((trip) => !placeId || (trip.membershipRole === "owner" && trip.status === "planning")).map((trip) => <View key={trip.id} style={showActions && local.tripPanel}>
+    {current?.trips?.filter((trip) => !placeId || (trip.membershipRole !== "member" && trip.status === "planning")).map((trip) => <View key={trip.id} style={showActions && local.tripPanel}>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={trip.title}
@@ -73,7 +73,7 @@ export function TripList({ placeId, fromPlace, title = "Chuyến đi của bạn
         <InternalLink href={{ pathname: "/trip/packing", params: { tripId: trip.id } }} accessibilityLabel={`Hành lý · ${trip.title}`} style={local.shortcut}>Hành lý <Text aria-hidden>›</Text></InternalLink>
       </View>}
     </View>)}
-    {!!placeId && current?.trips?.length && !current.trips.some((trip) => trip.membershipRole === "owner" && trip.status === "planning") ? <Text style={styles.text}>Chưa có chuyến bạn được phép thêm địa điểm.</Text> : null}
+    {!!placeId && current?.trips?.length && !current.trips.some((trip) => trip.membershipRole !== "member" && trip.status === "planning") ? <Text style={styles.text}>Chưa có chuyến bạn được phép thêm địa điểm.</Text> : null}
   </View>;
 }
 

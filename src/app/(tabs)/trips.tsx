@@ -29,6 +29,7 @@ export default function TripsTab() {
   return <PreviewLayout title="Chuyến đi" subtitle="Các chuyến bạn đang lên kế hoạch cùng nhóm" backHref="/" backLabel="Tổng quan" root>
     {authenticated ? <>
       <PreviewButton label="＋  Tạo chuyến đi mới" onPress={() => router.push("/trip/new")} />
+      <InternalLink href="/notifications" style={styles.link}>Thông báo của nhóm ›</InternalLink>
       <TripList title="Chuyến đi của bạn" showActions />
     </> : <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.label}>Đăng nhập để lên kế hoạch cùng nhóm</Text>

@@ -8,10 +8,10 @@ export type TripSummary = {
   budgetPerPerson: number | null;
   status: "planning" | "finalized" | "cancelled";
   finalizedAt?: string | null;
-  membershipRole: "owner" | "member";
+  membershipRole: "owner" | "editor" | "member";
 };
 
-export type TripMember = { id: string; displayName: string; role: "owner" | "member"; joined: boolean };
+export type TripMember = { id: string; displayName: string; role: "owner" | "editor" | "member"; joined: boolean };
 export type TripDetail = TripSummary & { currentMemberId?: string; members: TripMember[] };
 export type TripInvite = { id: string; token: string; expiresAt: string };
 export type ActiveInvite = { id: string; targetMemberId: string | null; targetDisplayName: string | null; expiresAt: string; createdAt: string };
