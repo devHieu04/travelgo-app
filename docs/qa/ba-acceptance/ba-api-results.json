@@ -1,0 +1,210 @@
+{
+  "ranAt": "2026-12-18T16:06:17.456Z",
+  "results": [
+    {
+      "id": "BA-API-01",
+      "trace": "UC-01, PHASES 7",
+      "title": "Đăng ký trên app lưu đồng ý điều khoản v1",
+      "expected": "users.consent_version = v1, consent_at có giá trị",
+      "request": "SQL: select consent_version, consent_at from users where display_name='Phương'",
+      "status": "DB",
+      "response": "v1 | true",
+      "checks": [
+        "✓ DB trả \"v1 | true\""
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-02",
+      "trace": "UC-01 A1, PHASES 7",
+      "title": "Tạo tài khoản không gửi đồng ý bị từ chối",
+      "expected": "422, code CONSENT_REQUIRED; không tạo tài khoản",
+      "request": "POST /auth/otp/verify\n{\"phone\":\"0905555555\",\"code\":\"<mã đúng>\",\"displayName\":\"Khách thử\"}",
+      "status": 422,
+      "response": "{\"statusCode\":422,\"code\":\"CONSENT_REQUIRED\",\"message\":\"Cần đồng ý điều khoản và chính sách bảo mật trước khi tạo tài khoản.\"}",
+      "checks": [
+        "✓ status 422 (mong đợi 422)",
+        "✓ code CONSENT_REQUIRED",
+        "✓ không có user mới trong DB"
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-03",
+      "trace": "UC-02 A3, AC-04.4",
+      "title": "Gửi lại cùng requestId không tạo chuyến trùng",
+      "expected": "Hai lần gửi trả cùng id; danh sách có 1 chuyến",
+      "request": "POST /trips\n{\"requestId\":\"954d221a-0c07-4f55-ab39-260ffc442f82\",\"title\":\"BA thử gửi lại\",\"daysCount\":2}",
+      "status": 201,
+      "response": "{\"id\":\"e5a23d15-9130-411c-94fe-00755b6989c5\",\"title\":\"BA thử gửi lại\",\"startDate\":null,\"daysCount\":2,\"destinationId\":null,\"destinationName\":null,\"budgetPerPerson\":null,\"status\":\"planning\",\"finalizedAt\":null,\"membershipRole\":\"owner\",\"currentMemberId\":\"95b618c6-b44f-48d0-9d0c-5511e62ec787\",\"members\":[{\"id\":\"95b618c6-b44f-48d0-9d0c-5511e62ec787\",\"displayName\":\"Linh\",\"role\":\"owner\",\"joined\":true}]}",
+      "checks": [
+        "✓ id lần 1 e5a23d15…, lần 2 e5a23d15…",
+        "✓ danh sách có 1 chuyến tên này"
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-04",
+      "trace": "UC-02 bước 5, BR-TRIP-02",
+      "title": "Người tạo chuyến là chủ chuyến",
+      "expected": "Thành viên hiện tại có role owner",
+      "request": "GET /trips/e5a23d15-9130-411c-94fe-00755b6989c5",
+      "status": 200,
+      "response": "[{\"displayName\":\"Linh\",\"role\":\"owner\"}]",
+      "checks": [
+        "✓ role của người tạo = owner"
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-05",
+      "trace": "UC-03 A1/A4, BR-COL-01",
+      "title": "Nhận lời mời đã thu hồi bị từ chối",
+      "expected": "4xx, người ngoài không thành thành viên",
+      "request": "POST /invites/accept\n{\"token\":\"v1.bIopa9gs_YORcIS2FVdSpl_TKjyDA6Dlk05AB5MIU-M.all\"}",
+      "status": 410,
+      "response": "{\"message\":\"Lời mời đã hết hạn hoặc bị thu hồi.\",\"error\":\"Gone\",\"statusCode\":410}",
+      "checks": [
+        "✓ status 410",
+        "✓ người ngoài vẫn nhận 404 khi xem chuyến"
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-06",
+      "trace": "BR-TRIP-03, BR-TRIP-04",
+      "title": "Người ngoài không đọc được chuyến riêng tư",
+      "expected": "404, \"Không tìm thấy chuyến đi.\"",
+      "request": "GET /trips/39217d52-5874-434a-a814-b9971efa5c4d",
+      "status": 404,
+      "response": "{\"message\":\"Không tìm thấy chuyến đi.\",\"error\":\"Not Found\",\"statusCode\":404}",
+      "checks": [
+        "✓ status 404 (mong đợi 404)",
+        "✓ message \"Không tìm thấy chuyến đi.\""
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-07",
+      "trace": "UC-04 A2, AC Chuyến đi",
+      "title": "Thành viên thường thêm hoạt động bị server từ chối",
+      "expected": "403",
+      "request": "POST /trips/39217d52-5874-434a-a814-b9971efa5c4d/itinerary\n{\"dayIndex\":1,\"title\":\"Thành viên tự thêm\"}",
+      "status": 403,
+      "response": "{\"message\":\"Chỉ chủ chuyến hoặc biên tập viên đang lập kế hoạch được sửa lịch trình.\",\"error\":\"Forbidden\",\"statusCode\":403}",
+      "checks": [
+        "✓ status 403 (mong đợi 403)"
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-08",
+      "trace": "UC-06, PHASES 5",
+      "title": "Thành viên thường không mở được bình chọn",
+      "expected": "403",
+      "request": "POST /trips/39217d52-5874-434a-a814-b9971efa5c4d/collaboration\n{\"action\":\"poll\",\"title\":\"Thành viên mở bình chọn\",\"choices\":[\"A\",\"B\"],\"hours\":1}",
+      "status": 403,
+      "response": "{\"message\":\"Forbidden\",\"statusCode\":403}",
+      "checks": [
+        "✓ status 403 (mong đợi 403)"
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-09",
+      "trace": "UC-06 A1, AC Bình chọn, PHASES 5",
+      "title": "Phiếu sau hạn bị từ chối",
+      "expected": "409, \"Đã hết hạn bỏ phiếu.\"",
+      "request": "POST /trips/39217d52-5874-434a-a814-b9971efa5c4d/collaboration\n{\"action\":\"vote\",\"pollId\":\"5063fef9-f25b-40bf-8715-2a143c0f54d6\",\"index\":0}\n(trước đó đặt deadline của bình chọn về 1 phút trước bằng SQL)",
+      "status": 409,
+      "response": "{\"message\":\"Đã hết hạn bỏ phiếu.\",\"error\":\"Conflict\",\"statusCode\":409}",
+      "checks": [
+        "✓ status 409 (mong đợi 409)",
+        "✓ message \"Đã hết hạn bỏ phiếu.\""
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-10",
+      "trace": "BR-VOTE-03, PHASES 5",
+      "title": "Thành viên không chốt được phương án",
+      "expected": "403",
+      "request": "POST /trips/39217d52-5874-434a-a814-b9971efa5c4d/collaboration\n{\"action\":\"decide\",\"pollId\":\"b290e6ac-739c-4cf3-ac19-0b0e76dcd132\",\"index\":1}",
+      "status": 403,
+      "response": "{\"message\":\"Forbidden\",\"statusCode\":403}",
+      "checks": [
+        "✓ status 403 (mong đợi 403)"
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-11",
+      "trace": "UC-08 A4, BR-FUND-02",
+      "title": "Thành viên chi từ quỹ bị từ chối",
+      "expected": "403, \"Chỉ chủ chuyến được quản lý quỹ.\"",
+      "request": "POST /trips/39217d52-5874-434a-a814-b9971efa5c4d/fund\n{\"id\":\"6b2ddc75-9be9-47a2-818d-9bb7e7477de1\",\"action\":\"spend\",\"amount\":100000,\"note\":\"Thành viên tự chi quỹ\",\"version\":5}",
+      "status": 403,
+      "response": "{\"message\":\"Chỉ chủ chuyến được quản lý quỹ.\",\"error\":\"Forbidden\",\"statusCode\":403}",
+      "checks": [
+        "✓ status 403 (mong đợi 403)",
+        "✓ message \"Chỉ chủ chuyến được quản lý quỹ.\""
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-12",
+      "trace": "UC-10, PHASES 4",
+      "title": "Không đóng quỹ khi còn khoản chờ",
+      "expected": "409, \"Cần xử lý hết các khoản chờ trước khi đóng.\"",
+      "request": "POST /trips/39217d52-5874-434a-a814-b9971efa5c4d/fund\n{\"id\":\"67e99467-ce5b-495d-9cfe-7e551aff0214\",\"action\":\"close\",\"version\":5}",
+      "status": 409,
+      "response": "{\"message\":\"Cần xử lý hết các khoản chờ trước khi đóng.\",\"error\":\"Conflict\",\"statusCode\":409}",
+      "checks": [
+        "✓ status 409 (mong đợi 409)",
+        "✓ message \"Cần xử lý hết các khoản chờ trước khi đóng.\""
+      ],
+      "pass": true,
+      "note": "Quỹ lúc chạy: 1 khoản chờ"
+    },
+    {
+      "id": "BA-API-13",
+      "trace": "UC-08 A1",
+      "title": "Số tiền âm bị từ chối",
+      "expected": "400",
+      "request": "POST /trips/39217d52-5874-434a-a814-b9971efa5c4d/fund\n{\"id\":\"1f69fc2b-5cd0-4653-a9c8-94ff0096d2fd\",\"action\":\"spend\",\"amount\":-5000,\"note\":\"Âm\",\"version\":5}",
+      "status": 400,
+      "response": "{\"message\":\"Số tiền phải là số nguyên đồng từ 0 đến 1.000.000.000.000.\",\"error\":\"Bad Request\",\"statusCode\":400}",
+      "checks": [
+        "✓ status 400 (mong đợi 400)"
+      ],
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "BA-API-14",
+      "trace": "UC-09 A4, AC Ngân sách/quỹ, BR-FUND-11",
+      "title": "Sửa khoản chi đã ghi phải tạo bút toán điều chỉnh, giữ lịch sử",
+      "expected": "Có bản ghi đảo/điều chỉnh hoặc lịch sử số tiền trước (600.000) và sau (700.000)",
+      "request": "PATCH /trips/39217d52-5874-434a-a814-b9971efa5c4d/expenses/5546dcf0-0394-4987-913b-5e0e93e317ca\n{\"title\":\"Khách sạn đêm 1\",\"amount\":700000,\"paidByMemberId\":\"8cc9959c-8ed4-41f7-975a-051ef23f9920\",\"memberIds\":[\"1bc936b4-383e-44c2-bd12-cfc855e77d5c\",\"8cc9959c-8ed4-41f7-975a-051ef23f9920\"],\"splitMethod\":\"equal\",\"category\":\"lodging\"}",
+      "status": 200,
+      "response": "{\"id\":\"5546dcf0-0394-4987-913b-5e0e93e317ca\",\"title\":\"Khách sạn đêm 1\",\"paidByMemberId\":\"8cc9959c-8ed4-41f7-975a-051ef23f9920\",\"createdByMemberId\":\"8cc9959c-8ed4-41f7-975a-051ef23f9920\",\"itineraryItemId\":null,\"amount\":700000,\"currency\":\"VND\",\"category\":\"lodging\",\"splitMethod\":\"equal\",\"spentAt\":\"2026-12-18T16:04:23.675Z\",\"note\":null,\"shares\":[{\"memberId\":\"1bc936b4-383e-44c2-bd12-cfc855e77d5c\",\"amou… (481 ký tự)",
+      "checks": [
+        "✓ PATCH trả 200",
+        "✗ Sau khi sửa: danh sách có 1 bản ghi \"Khách sạn đêm 1\", amount 700000; bảng expenses của chuyến có 1 dòng, không có lịch sử số tiền cũ"
+      ],
+      "pass": false,
+      "note": "Lệch BA: API ghi đè trực tiếp (REVIEW.md đã nêu)."
+    }
+  ]
+}
